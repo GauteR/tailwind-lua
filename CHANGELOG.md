@@ -5,6 +5,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-25
+
+### Added
+
+- space-x and space-y (#38)
+- margins on absolute elements (#36)
+- margins in flex, including auto margins (#35)
+
+### Changed
+
+- Update Config.lua
+- update CHANGELOG for v0.1.0
+- update CHANGELOG for v0.1.0
+
 ## [0.1.0] - 2026-12-25
 
 ### Added
@@ -28,5 +42,3 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - rename the addon folder and TOC to tailwind-lua (#17)
 - Jekyll documentation site for GitHub Pages (#16)
 - initial commit (LICENSE, README stub)
-
-
