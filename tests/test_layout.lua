@@ -172,4 +172,58 @@ t.assert_eq(pos(compute("flex justify-between space-x-1 w-25", { A, B, C })), "0
 -- an explicit margin on the same axis is kept
 t.assert_eq(pos(compute("flex space-x-2", { withMargin(A, "ml-1"), withMargin(B, "ml-1") })), "4,0,10,20 26,0,30,40", "space-x and ml-1 add up")
 
+-- flex grow and shrink: a size entry carries grow / shrink / basis from the child's classes, and
+-- optionally minW / minH (the smallest size it may be squeezed to)
+local function child(size, classes, min)
+  local st = BZ.Parser.Parse(classes).base
+  return {
+    size[1], size[2], margin = st.margin, auto = st.marginAuto,
+    grow = st.grow, shrink = st.shrink, basis = st.basis, minW = min and min[1], minH = min and min[2],
+  }
+end
+local G = function(sz, cls, min) return child(sz, cls or "flex-1", min) end
+
+-- grow: free space is shared by grow factor (container 100 wide)
+t.assert_eq(pos(compute("flex w-25", { G(A) })), "0,0,100,20", "flex-1 fills the container")
+t.assert_eq(pos(compute("flex w-25", { G(A), G(B) })), "0,0,50,20 50,0,50,40", "two flex-1 split equally (basis 0)")
+t.assert_eq(pos(compute("flex w-25", { A, G(B) })), "0,0,10,20 10,0,90,40", "a fixed child keeps its size, flex-1 takes the rest")
+t.assert_eq(pos(compute("flex w-25", { child(A, "grow"), child(B, "grow-2") })), "0,0,30,20 30,0,70,40", "grow factors share the free space on top of the content size")
+t.assert_eq(pos(compute("flex w-25", { child(A, "flex-auto"), B })), "0,0,70,20 70,0,30,40", "flex-auto grows from its content size")
+t.assert_eq(pos(compute("flex w-25", { child(A, "grow-0"), B })), "0,0,10,20 10,0,30,40", "grow-0 does not grow")
+t.assert_eq(pos(compute("flex w-25", { G(A, "flex-none"), G(B) })), "0,0,10,20 10,0,90,40", "flex-none stays at its size")
+t.assert_eq(pos(compute("flex w-25", { A, B })), "0,0,10,20 10,0,30,40", "without grow nothing changes")
+-- gap, margins, padding and space-x are taken out first
+t.assert_eq(pos(compute("flex w-25 gap-2", { G(A), G(B) })), "0,0,46,20 54,0,46,40", "gap is taken out before sharing")
+t.assert_eq(pos(compute("flex w-25", { G(A, "flex-1 ml-2 mr-4") })), "8,0,76,20", "margins (8 + 16) are taken out before sharing")
+t.assert_eq(pos(compute("flex w-25 p-2", { G(A) })), "8,8,84,20", "padding is taken out before sharing")
+t.assert_eq(pos(compute("flex w-25 space-x-2", { G(A), G(B) })), "0,0,46,20 54,0,46,40", "space-x is taken out before sharing")
+-- column: the height is the main axis
+t.assert_eq(pos(compute("flex flex-col h-25", { G(A), G(B) })), "0,0,10,50 0,50,30,50", "column grows the heights")
+-- grow wins over justify and auto margins
+t.assert_eq(pos(compute("flex w-25 justify-end", { G(A), B })), "0,0,70,20 70,0,30,40", "no free space is left for justify")
+t.assert_eq(pos(compute("flex w-25", { G(A), child(B, "ml-auto") })), "0,0,70,20 70,0,30,40", "auto margins get 0 when a child grows")
+-- an auto-sized container fits the content: nothing to grow into
+r = compute("flex", { G(A), B })
+t.assert_eq(pos(r), "0,0,10,20 10,0,30,40", "no grow without an explicit size")
+t.assert_eq(size(r), "40x40", "the auto size uses the content size, not the basis")
+-- the floor: a growing child is never squeezed below minW
+t.assert_eq(pos(compute("flex w-25", { G(A, nil, { 10, 0 }), G(B, nil, { 70, 0 }) })), "0,0,30,20 30,0,70,40", "a child at its floor takes its size, the rest shares what is left")
+t.assert_eq(pos(compute("flex w-5", { G(A, nil, { 10, 0 }), G(B, nil, { 30, 0 }) })), "0,0,10,20 10,0,30,40", "floors win when the container is too small")
+t.assert_eq(pos(compute("flex w-25", { G(A, "flex-1 grow-0", { 12, 0 }) })), "0,0,12,20", "a basis-0 child that does not grow gets its floor")
+t.assert_eq(pos(compute("flex flex-col h-25", { G(A, nil, { 0, 70 }), G(B) })), "0,0,10,70 0,70,30,30", "column floors use minH")
+
+-- shrink: overflow is taken in proportion to shrink x size (container 20 wide)
+t.assert_eq(pos(compute("flex w-5", { child(A, "shrink"), child(B, "shrink") })), "0,0,5,20 5,0,15,40", "shrink in proportion to the size")
+t.assert_eq(pos(compute("flex w-5", { A, B })), "0,0,10,20 10,0,30,40", "without shrink overflow stays")
+t.assert_eq(pos(compute("flex w-5", { child(A, "shrink"), child(B, "shrink-0") })), "0,0,0,20 0,0,30,40", "shrink-0 keeps its size; the other gives up to 0")
+t.assert_eq(pos(compute("flex w-5", { child(A, "shrink", { 8, 0 }), child(B, "shrink-0") })), "0,0,8,20 8,0,30,40", "shrink stops at the floor")
+t.assert_eq(pos(compute("flex w-5 gap-2", { child(A, "shrink"), child(B, "shrink") })), "0,0,3,20 11,0,9,40", "gap is taken out before shrinking")
+t.assert_eq(pos(compute("flex w-5", { child(A, "flex-initial"), child(B, "flex-initial") })), "0,0,5,20 5,0,15,40", "flex-initial shrinks")
+t.assert_eq(pos(compute("flex w-25", { child(A, "shrink"), child(B, "shrink") })), "0,0,10,20 10,0,30,40", "shrink does not grow")
+t.assert_eq(pos(compute("flex flex-col h-[30px]", { child(A, "shrink"), child(B, "shrink") })), "0,0,10,10 0,10,30,20", "column shrinks the heights")
+-- sizes are not mutated
+local flexInput = { G(A) }
+compute("flex w-25", flexInput)
+t.assert_eq(flexInput[1][1], 10, "grow does not mutate the input sizes")
+
 t.finish()
