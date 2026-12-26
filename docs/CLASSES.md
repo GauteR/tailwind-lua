@@ -55,7 +55,7 @@ BZ.Box(parent, "absolute inset-0 m-auto w-32 h-8 bg-slate-800")
 BZ.Box(parent, "absolute inset-x-0 top-[26px] h-6 bg-slate-700")
 ```
 
-- `top-N`, `right-N`, `bottom-N`, `left-N`, `inset-N`, `inset-x-N`, `inset-y-N`, with a negative form (`-top-2`) and arbitrary values (`top-[3px]`).
+- `top-N`, `right-N`, `bottom-N`, `left-N`, `inset-N`, `inset-x-N`, `inset-y-N`, with a negative form (`-top-2`), arbitrary values (`top-[3px]`) and fractions (`left-1/2`, see below).
 - An edge you leave out defaults to 0 on that axis. Two opposite edges stretch the element (and `w-*`/`h-*` are then not needed).
 - Margins (`ml-2`, `-mt-1`, `m-2`) are added to the inset of the edge in use: `left-4 ml-2` sits 24px from the left, `inset-0 m-2` pulls a stretched element in 8px from every edge. A margin on an edge that is not used is ignored (`right-1 ml-2` keeps the right edge). Without any inset, the margin shifts the default top-left position.
 - Centring follows CSS: `m-auto`, `mx-auto` or `my-auto` only centre when both opposite edges are set, usually `inset-0`. With different insets the centre shifts by half the difference. A fixed margin on one side replaces auto there (`m-auto ml-2` no longer centres horizontally).
@@ -63,7 +63,8 @@ BZ.Box(parent, "absolute inset-x-0 top-[26px] h-6 bg-slate-700")
 - `absolute` children of a flex container are not part of its flow.
 - `z-N` sets the frame level to the parent's level + 1 + N (`z-0` is the default stacking, `z-10` above its siblings at `z-0`). `-z-N` goes below, never under level 0. `z-auto` does nothing.
 - `z-[background|low|medium|high|dialog|fullscreen|fullscreen_dialog|tooltip]` sets the frame strata. This is a WoW extension: Tailwind's z-index is only a number.
-- Not supported yet: fractions and `full` (`left-1/2`, `inset-full`), `translate-*`.
+- An inset can be a share of the parent: `left-1/2`, `top-1/4`, `inset-full`, `inset-x-[25%]`, `-left-1/2`. The share is of the parent frame's whole size (padding included, unlike sizes inside a flex container), and the element is anchored again when the parent resizes. A parent with no size yet counts as no inset. Margins are added on top (`left-1/2 ml-2`), and a pixel or percentage class replaces the earlier one.
+- Not supported yet: `translate-*`.
 
 ## Visibility and behaviour
 

@@ -127,16 +127,19 @@ local function bracketLength(token)
   return V.Length(inner:match("^length:(.+)$") or inner)
 end
 
--- top-2, -left-[3px], inset-x-1 ...: returns true/false when the class is an inset class, nil if not.
+-- top-2, -left-[3px], left-1/2, inset-full, inset-x-1 ...: returns true/false when the class is an inset class, nil if not.
 local function applyInset(style, cls)
   for _, entry in ipairs(INSETS) do
     local name, sides = entry[1], entry[2]
     local neg, token = cls:match("^(%-?)" .. name:gsub("%-", "%%-") .. "%-(.+)$")
     if token then
-      local v = spacingValue(token)
-      if v == nil then return false end
-      if neg == "-" and v ~= 0 then v = -v end
-      for _, side in ipairs(sides) do style[side] = v end
+      local px, pct = sizeToken(token)
+      if px == nil and pct == nil then return false end
+      if neg == "-" then
+        if px and px ~= 0 then px = -px end
+        if pct and pct ~= 0 then pct = -pct end
+      end
+      for _, side in ipairs(sides) do style[side], style[side .. "Pct"] = px, pct end
       return true
     end
   end

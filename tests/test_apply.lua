@@ -369,6 +369,23 @@ do
   A.Frame(item, resolved(BZ, "w-full h-full"))
   t.assert_eq(item.width .. "x" .. item.height, "180x90", "flex parent with both sizes: inner size")
 
+  -- percentage insets follow the parent
+  local host = CreateFrame("Frame", nil, UIParent, "BackdropTemplate")
+  host.width, host.height = 200, 100
+  local pin = CreateFrame("Frame", nil, host, "BackdropTemplate")
+  A.Frame(pin, resolved(BZ, "absolute left-1/2 top-1/4 w-4 h-4"))
+  local p1 = pin.points[1]
+  t.assert_eq(p1[1] .. ":" .. p1[4] .. "," .. p1[5], "TOPLEFT:100.0,-25.0", "percentage insets use the parent size")
+  t.assert_eq(#host.hooks.OnSizeChanged, 1, "the parent is watched")
+  host.width, host.height = 400, 100
+  host:Fire("OnSizeChanged", 400, 100)
+  t.assert_eq(pin.points[1][4], 200, "re-anchored when the parent resizes")
+  t.assert_eq(#pin.points, 1, "one anchor, not stacked")
+  A.Frame(pin, resolved(BZ, "absolute left-2 top-2 w-4 h-4"))
+  host.width = 800
+  host:Fire("OnSizeChanged", 800, 100)
+  t.assert_eq(pin.points[1][4], 8, "pixel insets are no longer watched")
+
   -- standalone text
   local fsParent = CreateFrame("Frame", nil, UIParent, "BackdropTemplate")
   fsParent.width, fsParent.height = 120, 40

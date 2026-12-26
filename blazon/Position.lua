@@ -1,7 +1,10 @@
 -- Absolute positioning maths (Tailwind: absolute, top-*, right-*, bottom-*, left-*, inset-*, m-auto).
 -- Pure Lua (no WoW API): a style table in, a list of anchors out.
 --
---   Position.Anchors(style) -> { { point = "TOPLEFT", x = 16, y = -8 }, ... } or nil
+--   Position.Anchors(style, parentW, parentH) -> { { point = "TOPLEFT", x = 16, y = -8 }, ... } or nil
+--
+-- An inset can be a share of the parent (left-1/2, inset-full: style.leftPct ...), which needs the
+-- parent size. Without a usable parent size (nil or not above 0) such an edge counts as left out.
 --
 -- Offsets are relative to the same point of the parent; y grows upwards in WoW, so a top inset of
 -- 8 becomes y = -8. Only style.position == "absolute" is positioned. As in CSS, an edge you leave out
@@ -27,9 +30,18 @@ end
 
 -- Horizontal and vertical choices as lists of { kind, offset }. A margin is added to the inset of
 -- the edge that is used, so an edge you leave out defaults to 0 plus its margin.
-local function horizontal(style)
+-- Pixels of one edge: its pixel inset, else its share of the parent.
+local function edge(style, key, base)
+  local v = style[key]
+  if v ~= nil then return v end
+  local pct = style[key .. "Pct"]
+  if pct ~= nil and type(base) == "number" and base > 0 then return pct * base end
+  return nil
+end
+
+local function horizontal(style, parentW)
   local m = style.margin or NO_MARGIN
-  local l, r = style.left, style.right
+  local l, r = edge(style, "left", parentW), edge(style, "right", parentW)
   if l and r then
     if centred(style, "autoX", "left", "right") then return { { "CENTER", (l + m.left - (r + m.right)) / 2 } } end
     return { { "LEFT", l + m.left }, { "RIGHT", -(r + m.right) } }
@@ -38,9 +50,9 @@ local function horizontal(style)
   return { { "LEFT", (l or 0) + m.left } }
 end
 
-local function vertical(style)
+local function vertical(style, parentH)
   local m = style.margin or NO_MARGIN
-  local t, b = style.top, style.bottom
+  local t, b = edge(style, "top", parentH), edge(style, "bottom", parentH)
   if t and b then
     if centred(style, "autoY", "top", "bottom") then return { { "MIDDLE", (b + m.bottom - (t + m.top)) / 2 } } end
     return { { "TOP", -(t + m.top) }, { "BOTTOM", b + m.bottom } }
@@ -57,9 +69,15 @@ local function pointName(v, h)
   return v .. h
 end
 
-function Pos.Anchors(style)
+--- True when the style is absolute and an inset is a share of the parent.
+function Pos.UsesParent(style)
+  if not style or style.position ~= "absolute" then return false end
+  return style.leftPct ~= nil or style.rightPct ~= nil or style.topPct ~= nil or style.bottomPct ~= nil
+end
+
+function Pos.Anchors(style, parentW, parentH)
   if not style or style.position ~= "absolute" then return nil end
-  local hs, vs = horizontal(style), vertical(style)
+  local hs, vs = horizontal(style, parentW), vertical(style, parentH)
 
   -- both axes stretch: two opposite corners define the whole box
   if #hs == 2 and #vs == 2 then

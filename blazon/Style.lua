@@ -13,11 +13,12 @@ local S = BZ.Style
 
 local ORDER = { "hover", "active", "disabled" }
 
--- A size is either pixels or a percentage of the parent: a variant that sets one drops the other.
+-- A size or an inset is either pixels or a percentage of the parent: a variant that sets one drops the other.
 local TWINS = {
   { "width", "widthPct" }, { "height", "heightPct" },
   { "minWidth", "minWidthPct" }, { "maxWidth", "maxWidthPct" },
   { "minHeight", "minHeightPct" }, { "maxHeight", "maxHeightPct" },
+  { "left", "leftPct" }, { "right", "rightPct" }, { "top", "topPct" }, { "bottom", "bottomPct" },
 }
 
 function S.Resolve(parsed, state)
