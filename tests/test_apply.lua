@@ -3,7 +3,7 @@ local dir = here:match("^(.*)[/\\]") or "."
 local t = dofile(dir .. "/helper.lua").new(here)
 local fakes = dofile(dir .. "/fakes.lua")
 
-local FILES = { "Config.lua", "Tokens.lua", "Values.lua", "Parser.lua", "Style.lua", "Position.lua", "Case.lua", "Apply.lua" }
+local FILES = { "Config.lua", "Tokens.lua", "Values.lua", "Parser.lua", "Style.lua", "Position.lua", "Case.lua", "Round.lua", "Apply.lua" }
 
 local function resolved(BZ, classes, state)
   return BZ.Style.Resolve(BZ.Parser.Parse(classes), state)
@@ -61,6 +61,76 @@ t.assert_eq(fs.font[2], 18, "Text applies the font size")
 t.assert_eq(fs.textColor[1], 1, "Text applies the colour")
 
 ---------------------------------------------------------------------------
+-- Rounded corners: stepped strips of colour textures
+---------------------------------------------------------------------------
+local function shown(frame)
+  local n = 0
+  for _, tex in ipairs(frame.textures) do if tex.shown ~= false then n = n + 1 end end
+  return n
+end
+local function pixel(frame, x, y, colorIndex)
+  for _, tex in ipairs(frame.textures) do
+    if tex.shown ~= false and tex.point then
+      local tx, ty = tex.point[4], -tex.point[5]
+      if x >= tx and x < tx + tex.w and y >= ty and y < ty + tex.h then return tex.color end
+    end
+  end
+end
+
+f = CreateFrame("Frame", nil, UIParent, "BackdropTemplate")
+A.Frame(f, resolved(BZ, "w-20 h-20 bg-red-500 rounded"))
+t.assert_eq(shown(f) > 1, true, "rounded draws strip textures")
+t.assert_eq(f.backdrop, nil, "rounded replaces the backdrop")
+t.assert_eq(pixel(f, 0, 0), nil, "top-left corner pixel is cut")
+t.assert_eq(pixel(f, 10, 10) ~= nil, true, "centre is filled")
+t.assert_eq(math.floor(pixel(f, 10, 10)[1] * 255 + 0.5), 0xef, "fill colour comes from bg-red-500")
+
+-- re-applying with the same size reuses the textures
+local before = #f.textures
+A.Frame(f, resolved(BZ, "w-20 h-20 bg-blue-500 rounded"))
+t.assert_eq(#f.textures, before, "re-apply reuses textures")
+t.assert_eq(math.floor(pixel(f, 10, 10)[3] * 255 + 0.5), 0xf6, "colour still updates (hover) without new textures")
+
+-- resize recomputes through OnSizeChanged
+f:SetSize(40, 40)
+f:Fire("OnSizeChanged", 40, 40)
+t.assert_eq(pixel(f, 39, 39), nil, "after resize the new corner is cut")
+t.assert_eq(pixel(f, 30, 30) ~= nil, true, "after resize the new body is filled")
+
+-- border with radius: ring colour differs from fill and never overlaps
+f = CreateFrame("Frame", nil, UIParent, "BackdropTemplate")
+A.Frame(f, resolved(BZ, "w-20 h-20 bg-slate-800 border border-red-500 rounded-lg"))
+t.assert_eq(f.backdrop, nil, "rounded border is drawn from textures, not a backdrop edge")
+t.assert_eq(math.floor(pixel(f, 10, 0)[1] * 255 + 0.5), 0xef, "top edge has the border colour")
+t.assert_eq(math.floor(pixel(f, 10, 1)[1] * 255 + 0.5), 0x1e, "inside the border is the fill colour")
+
+-- radius above the cap and rounded-full clamp
+f = CreateFrame("Frame", nil, UIParent, "BackdropTemplate")
+A.Frame(f, resolved(BZ, "w-20 h-10 bg-black rounded-full"))
+t.assert_eq(pixel(f, 0, 0), nil, "rounded-full cuts the corner")
+t.assert_eq(pixel(f, 10, 5) ~= nil, true, "rounded-full keeps the centre")
+
+-- rounded-none and no radius stay flat
+f = CreateFrame("Frame", nil, UIParent, "BackdropTemplate")
+A.Frame(f, resolved(BZ, "w-20 h-20 bg-black rounded-none"))
+t.assert_eq(f.backdrop ~= nil and #f.textures == 0, true, "rounded-none keeps the flat backdrop")
+
+-- going back to flat restores the backdrop and hides the strips
+f = CreateFrame("Frame", nil, UIParent, "BackdropTemplate")
+A.Frame(f, resolved(BZ, "w-20 h-20 bg-black rounded"))
+A.Frame(f, resolved(BZ, "w-20 h-20 bg-black"))
+t.assert_eq(shown(f), 0, "removing rounded hides the strips")
+t.assert_eq(f.backdrop ~= nil, true, "removing rounded brings the backdrop back")
+
+-- a frame with no size yet stays flat until it gets one
+f = CreateFrame("Frame", nil, UIParent, "BackdropTemplate")
+A.Frame(f, resolved(BZ, "bg-black rounded"))
+t.assert_eq(shown(f), 0, "zero-size frame draws no strips")
+f:SetSize(20, 20)
+f:Fire("OnSizeChanged", 20, 20)
+t.assert_eq(shown(f) > 0, true, "strips appear when the frame gets a size")
+
+---------------------------------------------------------------------------
 -- Without BackdropTemplate: texture fallback
 ---------------------------------------------------------------------------
 env = fakes.install({ noBackdrop = true })
@@ -73,6 +143,12 @@ t.assert_eq(f.textures[1].allPoints, true, "fallback texture fills the frame")
 t.assert_eq(f.textures[1].color[4], 0.5, "fallback texture keeps the opacity")
 A.Frame(f, resolved(BZ, "bg-slate-700"))
 t.assert_eq(#f.textures, 1, "fallback texture is reused")
+
+-- rounded without BackdropTemplate: strips replace the single background texture
+f = CreateFrame("Frame", nil, UIParent)
+A.Frame(f, resolved(BZ, "w-20 h-20 bg-black rounded"))
+t.assert_eq(pixel(f, 0, 0), nil, "fallback frame also gets rounded corners")
+t.assert_eq(pixel(f, 10, 10) ~= nil, true, "fallback frame body is filled")
 
 ---------------------------------------------------------------------------
 -- Combat guard: protected frames are deferred until combat ends
