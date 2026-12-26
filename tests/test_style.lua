@@ -53,4 +53,10 @@ s = S.Resolve(sized, {})
 t.assert_eq(s.widthPct, 0.5, "without hover the base percentage stays")
 t.assert_eq(sized.base.widthPct, 0.5, "resolve does not mutate the base size")
 
+-- the same for insets
+local moved = BZ.Parser.Parse("absolute left-1/2 hover:left-4 top-2 hover:top-full")
+s = S.Resolve(moved, { hover = true })
+t.assert_eq(s.left .. "/" .. tostring(s.leftPct), "16/nil", "hover pixel inset drops the percentage")
+t.assert_eq(s.topPct .. "/" .. tostring(s.top), "1/nil", "hover percentage inset drops the pixels")
+
 t.finish()

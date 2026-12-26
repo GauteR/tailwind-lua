@@ -75,4 +75,25 @@ end
 t.assert_eq(resolvedAnchors({}), "TOPLEFT 0,-8", "base inset")
 t.assert_eq(resolvedAnchors({ hover = true }), "TOPLEFT 0,-16", "hover:top-4 changes the inset")
 
+-- fractional and full insets need the parent size
+local function at(classes, pw, ph)
+  local list = BZ.Position.Anchors(BZ.Parser.Parse(classes).base, pw, ph)
+  if not list then return "nil" end
+  local out = {}
+  for i, a in ipairs(list) do out[i] = string.format("%s %g,%g", a.point, a.x, a.y) end
+  return table.concat(out, " | ")
+end
+t.assert_eq(at("absolute left-1/2 top-1/4", 200, 100), "TOPLEFT 100,-25", "left-1/2 top-1/4")
+t.assert_eq(at("absolute right-1/4 bottom-full", 200, 100), "BOTTOMRIGHT -50,100", "right-1/4 bottom-full")
+t.assert_eq(at("absolute -left-1/2", 200, 100), "TOPLEFT -100,0", "negative fraction")
+t.assert_eq(at("absolute left-1/2 ml-2", 200, 100), "TOPLEFT 108,0", "margin is added to a percentage inset")
+t.assert_eq(at("absolute inset-x-1/4 top-0", 200, 100), "TOPLEFT 50,0 | TOPRIGHT -50,0" == "" and "" or "TOPLEFT 50,0 | TOPRIGHT -50,0", "two percentage edges stretch")
+t.assert_eq(at("absolute inset-x-1/4 inset-y-1/4 m-auto", 200, 100), "CENTER 0,0", "percentage insets and m-auto centre")
+t.assert_eq(at("absolute left-1/2 top-2", nil, nil), "TOPLEFT 0,-8", "without a parent size the percentage edge counts as left out")
+t.assert_eq(at("absolute left-1/2", 0, 0), "TOPLEFT 0,0", "a parent without a size resolves nothing")
+t.assert_eq(at("absolute left-4", 200, 100), "TOPLEFT 16,0", "pixel insets ignore the parent")
+t.assert_eq(BZ.Position.UsesParent(BZ.Parser.Parse("absolute left-1/2").base), true, "UsesParent: percentage inset")
+t.assert_eq(BZ.Position.UsesParent(BZ.Parser.Parse("absolute left-2").base), false, "UsesParent: pixel inset")
+t.assert_eq(BZ.Position.UsesParent(BZ.Parser.Parse("left-1/2").base), false, "UsesParent: not absolute")
+
 t.finish()

@@ -260,9 +260,12 @@ local TEXT_FIELDS = {
 -- Anchors (position classes) and layers (z-*) for a frame or a font string. Anchors are only
 -- re-applied when they change; removing the classes later does not un-anchor the region.
 local function applyPlacement(region, style, st)
-  local anchors = BZ.Position.Anchors(style)
+  local parent = (region.GetParent and region:GetParent()) or UIParent
+  -- percentage insets are a share of the parent frame itself (padding included)
+  local pw, ph
+  if parent.GetWidth and parent.GetHeight then pw, ph = parent:GetWidth(), parent:GetHeight() end
+  local anchors = BZ.Position.Anchors(style, pw, ph)
   if anchors then
-    local parent = (region.GetParent and region:GetParent()) or UIParent
     local parts = {}
     for i, a in ipairs(anchors) do parts[i] = a.point .. ":" .. a.x .. ":" .. a.y end
     local key = tostring(parent) .. "|" .. table.concat(parts, "|")
@@ -369,7 +372,7 @@ function A.Text(fs, style, standalone)
   runFields(fs, style, st, TEXT_FIELDS, standalone)
   if standalone then
     st.standaloneStyle = style
-    watch(fs, st, parentOf(fs), Z.UsesParent(style))
+    watch(fs, st, parentOf(fs), Z.UsesParent(style) or BZ.Position.UsesParent(style))
   end
 
   local want = style.transform
@@ -436,7 +439,7 @@ function A.Frame(frame, style)
   local w, h, parent = resolveSize(frame, style, true)
   if w then frame:SetWidth(w) end
   if h then frame:SetHeight(h) end
-  watch(frame, st, parent, Z.UsesParent(style))
+  watch(frame, st, parent, Z.UsesParent(style) or BZ.Position.UsesParent(style))
   applyPlacement(frame, style, st)
   paintBackground(frame, style, st)
   runFields(frame, style, st, BEHAVIOR_FIELDS, true)
