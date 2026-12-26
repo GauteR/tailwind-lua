@@ -6,6 +6,8 @@
 -- sizes: array of { width, height } for the children, in order. An entry may also carry
 --   margin = { top, right, bottom, left } and auto = { top =, right =, bottom =, left = true } (auto margins).
 --   Margins count towards the outer size (so does style.spaceX / spaceY, a margin on all but the first child); auto margins take the free space and win over justify/items.
+--   grow / shrink / basis (from flex-1, grow, shrink ...) share free space or take overflow on the main axis, but only
+--   when the container has an explicit main size. minW / minH are the smallest size such a child may get.
 -- Positions are offsets from the container's top-left corner, y growing downwards.
 -- Without an explicit width or height the container fits its content plus padding.
 Blazon = Blazon or {}
@@ -15,6 +17,7 @@ BZ.Layout = BZ.Layout or {}
 local L = BZ.Layout
 
 local NO_PADDING = { top = 0, right = 0, bottom = 0, left = 0 }
+local EPS = 1e-9
 
 -- Margin and auto-margin sides of one size entry on each axis. A size entry is { w, h } with an
 -- optional margin = { top, right, bottom, left } and auto = { top =, right =, bottom =, left = true }.
@@ -38,10 +41,65 @@ local function withSpace(style, sizes)
     local m = e.margin or NO_PADDING
     out[i] = {
       e[1], e[2], auto = e.auto,
+      grow = e.grow, shrink = e.shrink, basis = e.basis, minW = e.minW, minH = e.minH,
       margin = { top = m.top + sy, right = m.right, bottom = m.bottom, left = m.left + sx },
     }
   end
   return out
+end
+
+-- Flex grow / shrink on the main axis (like CSS flex-grow, flex-shrink and flex-basis).
+-- base: starting main sizes, floor: the smallest size each may get, grow / shrink: factors.
+-- avail: the main space for the sizes alone (margins and gaps are already taken out).
+-- Free space is shared by grow; overflow is taken by shrink x base. A child that would end up
+-- below its floor is fixed at the floor and the rest share what is left.
+local function flexSizes(base, floor, grow, shrink, avail)
+  local n = #base
+  local sizes, used = {}, 0
+  for i = 1, n do
+    sizes[i] = math.max(base[i], floor[i])
+    used = used + base[i]
+  end
+  local free = avail - used
+  local factor, active, any = {}, {}, false
+  for i = 1, n do
+    if free > EPS then
+      factor[i] = grow[i]
+    elseif free < -EPS then
+      factor[i] = shrink[i] * base[i]
+    else
+      factor[i] = 0
+    end
+    if factor[i] > 0 then active[i] = true; any = true end
+  end
+  while any do
+    local sum, frozen, activeBase = 0, 0, 0
+    for i = 1, n do
+      if active[i] then
+        sum = sum + factor[i]
+        activeBase = activeBase + base[i]
+      else
+        frozen = frozen + sizes[i]
+      end
+    end
+    local space = avail - frozen - activeBase
+    local violated = false
+    for i = 1, n do
+      if active[i] then
+        local target = base[i] + space * factor[i] / sum
+        if target < floor[i] then
+          sizes[i] = floor[i]
+          active[i] = nil
+          violated = true
+        else
+          sizes[i] = target
+        end
+      end
+    end
+    if not violated then break end
+    any = next(active) ~= nil
+  end
+  return sizes
 end
 
 function L.Compute(style, sizes)
@@ -55,10 +113,12 @@ function L.Compute(style, sizes)
   -- main axis = the direction children flow in, cross axis = the other one. Margins count towards
   -- the outer size of a child; auto margins count as 0 until the free space is known.
   local mainTotal, crossMax, autoMain = 0, 0, 0
+  local mainSize = {}
   for i = 1, n do
     local w, h = sizes[i][1], sizes[i][2]
     local main, cross = w, h
     if not row then main, cross = h, w end
+    mainSize[i] = main
     local ms, me, as, ae, cs, ce = axisMargins(sizes[i], row)
     mainTotal = mainTotal + main + ms + me
     if as then autoMain = autoMain + 1 end
@@ -81,6 +141,26 @@ function L.Compute(style, sizes)
   local innerMain = containerMain - padMain
   local innerCross = containerCross - padCross
 
+  -- grow / shrink only with an explicit main size: an auto-sized box fits its content
+  if explicitMain then
+    local base, floor, grow, shrink, flexes = {}, {}, {}, {}, false
+    local measured = 0
+    for i = 1, n do
+      local e = sizes[i]
+      grow[i], shrink[i] = e.grow or 0, e.shrink or 0
+      if grow[i] > 0 or shrink[i] > 0 then flexes = true end
+      base[i] = e.basis == 0 and 0 or mainSize[i]
+      floor[i] = (row and e.minW or e.minH) or 0
+      measured = measured + mainSize[i]
+    end
+    if flexes then
+      local fixed = mainTotal - measured -- margins and gaps
+      mainSize = flexSizes(base, floor, grow, shrink, innerMain - fixed)
+      mainTotal = fixed
+      for i = 1, n do mainTotal = mainTotal + mainSize[i] end
+    end
+  end
+
   local free = innerMain - mainTotal
   local offset, spacing = 0, gap
   local autoShare = 0
@@ -101,8 +181,8 @@ function L.Compute(style, sizes)
   local cursor = padMainStart + offset
   for i = 1, n do
     local w, h = sizes[i][1], sizes[i][2]
-    local main, cross = w, h
-    if not row then main, cross = h, w end
+    local main, cross = mainSize[i], h
+    if not row then cross = w end
     local ms, me, as, ae, cs, ce, acs, ace = axisMargins(sizes[i], row)
 
     local outerCross = cross + cs + ce
