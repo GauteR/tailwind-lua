@@ -373,4 +373,18 @@ t.assert_eq(#r.unknown, 3, "invalid fractional insets are unknown")
 r = P.Parse("hover:left-1/2")
 t.assert_eq(r.variants.hover.leftPct, 0.5, "hover:left-1/2")
 
+-- translate
+r = P.Parse("translate-x-4 -translate-y-2 translate-y-[10px]")
+t.assert_eq(r.base.translateX, 16, "translate-x-4")
+t.assert_eq(r.base.translateY, 10, "later translate-y-[10px] replaces -translate-y-2")
+r = P.Parse("-translate-x-1/2 translate-y-full")
+t.assert_eq(r.base.translateXPct .. "," .. r.base.translateYPct, "-0.5,1", "fractions of the own size")
+t.assert_eq(r.base.translateX, nil, "no pixel translation")
+r = P.Parse("-translate-x-[3px] translate-x-px")
+t.assert_eq(r.base.translateX, 1, "translate-x-px")
+r = P.Parse("translate-x-3/2 translate-z-1 translate-x-foo translate-1")
+t.assert_eq(#r.unknown, 4, "invalid translate classes are unknown")
+r = P.Parse("hover:-translate-y-1/2")
+t.assert_eq(r.variants.hover.translateYPct, -0.5, "hover:-translate-y-1/2")
+
 t.finish()

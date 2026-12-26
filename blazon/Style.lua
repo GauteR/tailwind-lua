@@ -19,6 +19,7 @@ local TWINS = {
   { "minWidth", "minWidthPct" }, { "maxWidth", "maxWidthPct" },
   { "minHeight", "minHeightPct" }, { "maxHeight", "maxHeightPct" },
   { "left", "leftPct" }, { "right", "rightPct" }, { "top", "topPct" }, { "bottom", "bottomPct" },
+  { "translateX", "translateXPct" }, { "translateY", "translateYPct" },
 }
 
 function S.Resolve(parsed, state)

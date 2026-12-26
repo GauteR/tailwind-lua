@@ -96,4 +96,21 @@ t.assert_eq(BZ.Position.UsesParent(BZ.Parser.Parse("absolute left-1/2").base), t
 t.assert_eq(BZ.Position.UsesParent(BZ.Parser.Parse("absolute left-2").base), false, "UsesParent: pixel inset")
 t.assert_eq(BZ.Position.UsesParent(BZ.Parser.Parse("left-1/2").base), false, "UsesParent: not absolute")
 
+-- translate: pixels or a share of the element's own size; css y grows downwards
+local function moved(classes, pw, ph, ow, oh)
+  local list = BZ.Position.Anchors(BZ.Parser.Parse(classes).base, pw, ph, ow, oh)
+  local out = {}
+  for i, a in ipairs(list) do out[i] = string.format("%s %g,%g", a.point, a.x, a.y) end
+  return table.concat(out, " | ")
+end
+t.assert_eq(moved("absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2", 200, 100, 40, 20), "TOPLEFT 80,-40", "centring with a half size translation")
+t.assert_eq(moved("absolute left-2 top-2 translate-x-4 translate-y-1", nil, nil, nil, nil), "TOPLEFT 24,-12", "pixel translation needs no sizes")
+t.assert_eq(moved("absolute translate-x-full translate-y-1/2", 200, 100, 40, 20), "TOPLEFT 40,-10", "full is the own width")
+t.assert_eq(moved("absolute right-0 -translate-x-full", 200, 100, 40, 20), "TOPRIGHT -40,0", "moves a right anchored element left")
+t.assert_eq(moved("absolute -translate-x-1/2", 200, 100, nil, nil), "TOPLEFT 0,0", "no own size: a share is ignored")
+t.assert_eq(moved("absolute inset-x-0 top-0 translate-x-2", 200, 100, 40, 20), "TOPLEFT 8,0 | TOPRIGHT 8,0", "a stretched element moves as a whole")
+t.assert_eq(BZ.Position.UsesSelf(BZ.Parser.Parse("absolute -translate-x-1/2").base), true, "UsesSelf: share of own size")
+t.assert_eq(BZ.Position.UsesSelf(BZ.Parser.Parse("absolute translate-x-2").base), false, "UsesSelf: pixels")
+t.assert_eq(BZ.Position.Anchors(BZ.Parser.Parse("translate-x-2").base, 1, 1, 1, 1), nil, "translate alone does not position")
+
 t.finish()

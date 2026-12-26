@@ -35,7 +35,7 @@ Absolute positioning (`absolute`, `top-*`/`inset-*`, `m-auto` centring, `z-*`), 
 
 Arbitrary values in `[..]` (px and rem lengths, hex and rgb colours, `font-[file]`), see [`CLASSES.md`](CLASSES.md).
 
-Sizes and insets as a share of the parent (`w-full`, `w-1/2`, `w-[50%]`, `left-1/2`, `inset-full`) and `min-w-*`/`max-w-*`/`min-h-*`/`max-h-*`, redrawn when the parent resizes, see [`CLASSES.md`](CLASSES.md).
+Sizes and insets as a share of the parent (`w-full`, `w-1/2`, `w-[50%]`, `left-1/2`, `inset-full`), `translate-x-*`/`translate-y-*` and `min-w-*`/`max-w-*`/`min-h-*`/`max-h-*`, redrawn when the parent resizes, see [`CLASSES.md`](CLASSES.md).
 
 Margin (`m-*`, negative, arbitrary and auto margins in flex), `space-x-*`/`space-y-*`, padding, width, height, size, background colour with opacity, border width and colour, border radius (parsed), text colour and size, flex direction, gap, justify, items, and the `hover:`, `disabled:` and `active:` variants. Exact class lists: [`CLASSES.md`](CLASSES.md).
 
