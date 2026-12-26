@@ -9,7 +9,7 @@ Blazon = Blazon or {}
 local BZ = Blazon
 
 local cfg = BZ.Config
-if not (cfg and cfg.ENABLED and cfg.DEMO and BZ.Window) then return end
+if not (cfg and cfg.DEMO and BZ.Window) then return end
 
 local Demo = {}
 BZ.Demo = Demo

@@ -1,5 +1,5 @@
 -- Ready-made compositions built on the widgets: Blazon.Panel and Blazon.Window.
--- Not created when the widgets are not (Config.ENABLED = false). UI text is ASCII only.
+-- UI text is ASCII only.
 Blazon = Blazon or {}
 local BZ = Blazon
 

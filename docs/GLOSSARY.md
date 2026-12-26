@@ -27,12 +27,11 @@ The global is `Blazon`; `BZ` below is the short alias (`local BZ = Blazon`).
 | `BZ.Style` | Merges a parsed result with interaction state (hover, active, disabled). Pure Lua |
 | `BZ.Layout` | Flex layout maths: child sizes in, positions out. Pure Lua |
 | `BZ.Apply` | WoW adapter: applies a style table to frames and font strings, defers protected frames in combat |
-| `BZ.Presets` | `Panel` and `Window`, built on the widgets. Not created when `ENABLED` is false |
-| `BZ.Widgets` | `Box`, `Text`, `Button`. Not created when `ENABLED` is false |
+| `BZ.Presets` | `Panel` and `Window`, built on the widgets. |
+| `BZ.Widgets` | `Box`, `Text`, `Button`. |
 
 ## Config flags
 
 | Flag | Meaning |
 | --- | --- |
-| `ENABLED` | `false` = the library does not create its API; addons using it must check for it |
 | `STRICT` | `true` = report unknown classes in chat (development aid) |

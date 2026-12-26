@@ -1,13 +1,11 @@
 -- Public widget API: Blazon.Box, Blazon.Text, Blazon.Button.
--- Not created when Config.ENABLED is false (addons using it should check for Blazon.Box).
+-- Always created. Addons that treat Blazon as optional check for Blazon.Box (nil when not installed).
 --
 --   local box = Blazon.Box(UIParent, "w-64 h-32 bg-slate-800 border border-slate-600 hover:bg-slate-700")
 --   box:SetClasses("w-64 h-32 bg-slate-900")
 --   local btn = Blazon.Button(box, "w-24 h-6 bg-slate-700 text-white hover:bg-slate-600 disabled:bg-slate-900", { text = "OK" })
 Blazon = Blazon or {}
 local BZ = Blazon
-
-if not (BZ.Config and BZ.Config.ENABLED) then return end
 
 local P, S, A, L, K = BZ.Parser, BZ.Style, BZ.Apply, BZ.Layout, BZ.Contrast
 

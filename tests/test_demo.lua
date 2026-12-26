@@ -83,13 +83,4 @@ t.assert_eq(hex(Demo.Complement({ 1, 1, 1 })), "ffffff", "white is its own compl
 t.assert_eq(hex(Demo.Complement({ 0.5, 0.5, 0.5 })), "808080", "grey is its own complement")
 t.assert_eq(hex(Demo.Complement(Demo.Complement({ 59 / 255, 130 / 255, 246 / 255 }))), "3b82f6", "the complement of the complement is the colour")
 
--- ENABLED = false wins over DEMO
-fakes.install()
-Blazon = nil
-dofile(dir .. "/../blazon/Config.lua")
-Blazon.Config.DEMO = true
-Blazon.Config.ENABLED = false
-for i = 2, #FILES do dofile(dir .. "/../blazon/" .. FILES[i]) end
-t.assert_eq(SlashCmdList.BZDEMO, nil, "ENABLED = false disables the demo too")
-
 t.finish()
