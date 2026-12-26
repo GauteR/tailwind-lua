@@ -321,4 +321,47 @@ r = P.Parse("ml-2 ml-auto")
 t.assert_eq(r.base.marginAuto.left, true, "a later auto replaces the fixed margin")
 t.assert_eq(r.base.margin.left, 0, "which counts as 0")
 
+-- flex sizing: flex-1 and friends, grow, shrink, wrap, gap-x / gap-y
+local function fx(c)
+  local b = P.Parse(c).base
+  return table.concat({ tostring(b.grow), tostring(b.shrink), tostring(b.basis) }, " ")
+end
+t.assert_eq(fx("flex-1"), "1 1 0", "flex-1 is grow 1, shrink 1, basis 0")
+t.assert_eq(fx("flex-auto"), "1 1 auto", "flex-auto")
+t.assert_eq(fx("flex-initial"), "0 1 auto", "flex-initial")
+t.assert_eq(fx("flex-none"), "0 0 auto", "flex-none")
+t.assert_eq(fx("grow"), "1 nil nil", "grow")
+t.assert_eq(fx("grow-0"), "0 nil nil", "grow-0")
+t.assert_eq(fx("grow-2"), "2 nil nil", "grow-2 is a factor")
+t.assert_eq(fx("shrink"), "nil 1 nil", "shrink")
+t.assert_eq(fx("shrink-0"), "nil 0 nil", "shrink-0")
+t.assert_eq(fx("flex-none grow"), "1 0 auto", "a later grow overrides flex-none")
+t.assert_eq(fx("flex"), "nil nil nil", "plain flex sets none of them")
+t.assert_eq(P.Parse("flex-1").base.display, nil, "flex-1 does not make the element a flex container")
+t.assert_eq(#P.Parse("grow-x").unknown, 1, "grow-x is unknown")
+t.assert_eq(#P.Parse("shrink-").unknown, 1, "shrink- is unknown")
+t.assert_eq(#P.Parse("flex-2").unknown, 1, "flex-2 is not supported")
+r = P.Parse("flex flex-col flex-row")
+t.assert_eq(r.base.direction, "row", "flex-row still parses")
+t.assert_eq(r.base.display, "flex", "flex still parses")
+
+r = P.Parse("flex-wrap")
+t.assert_eq(r.base.flexWrap, true, "flex-wrap")
+t.assert_eq(r.base.wrap, nil, "flex-wrap does not touch the text wrap field")
+t.assert_eq(P.Parse("flex-wrap flex-nowrap").base.flexWrap, false, "a later flex-nowrap wins")
+t.assert_eq(P.Parse("flex-nowrap").base.flexWrap, false, "flex-nowrap")
+
+r = P.Parse("gap-x-2 gap-y-4")
+t.assert_eq(r.base.gapX .. "," .. r.base.gapY, "8,16", "gap-x-2 gap-y-4")
+t.assert_eq(r.base.gap, nil, "gap-x / gap-y leave gap alone")
+r = P.Parse("gap-x-[6px] gap-y-px")
+t.assert_eq(r.base.gapX .. "," .. r.base.gapY, "6,1", "gap-x-[6px] and gap-y-px")
+t.assert_eq(#P.Parse("gap-x-bogus").unknown, 1, "gap-x-bogus is unknown")
+t.assert_eq(#P.Parse("gap-z-2").unknown, 1, "gap-z-2 is unknown")
+
+-- the new fields work in state variants
+r = P.Parse("hover:grow hover:gap-x-2")
+t.assert_eq(r.variants.hover.grow, 1, "hover:grow")
+t.assert_eq(r.variants.hover.gapX, 8, "hover:gap-x-2")
+
 t.finish()

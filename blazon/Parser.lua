@@ -16,6 +16,10 @@ local P = BZ.Parser
 
 local VARIANTS = { hover = true, disabled = true, active = true }
 local JUSTIFY = { start = true, center = true, ["end"] = true, between = true }
+local FLEX_SHORTHAND = {
+  ["flex-1"] = { 1, 1, 0 }, ["flex-auto"] = { 1, 1, "auto" },
+  ["flex-initial"] = { 0, 1, "auto" }, ["flex-none"] = { 0, 0, "auto" },
+}
 local ITEMS = { start = true, center = true, ["end"] = true, stretch = true }
 local BORDER_WIDTH = { ["0"] = 0, ["2"] = 2, ["4"] = 4, ["8"] = 8 }
 local ALIGN_H = { left = true, center = true, right = true }
@@ -290,6 +294,15 @@ local function applyUtility(style, cls)
     return true
   end
 
+  -- gap-x-2 / gap-y-[6px]: the gap between items / between wrapped lines (see Layout)
+  local gaxis, gtoken = cls:match("^gap%-([xy])%-(.+)$")
+  if gtoken then
+    local v = spacingValue(gtoken)
+    if v == nil then return false end
+    style[gaxis == "x" and "gapX" or "gapY"] = v
+    return true
+  end
+
   rest = cls:match("^gap%-(.+)$")
   if rest then
     local v = spacingValue(rest)
@@ -444,6 +457,23 @@ local function applyUtility(style, cls)
   end
   if cls == "flex-col" then
     style.direction = "column"
+    return true
+  end
+
+  -- flex-1 / flex-auto / flex-initial / flex-none: grow, shrink and basis of a flex child
+  local FLEX = FLEX_SHORTHAND[cls]
+  if FLEX then
+    style.grow, style.shrink, style.basis = FLEX[1], FLEX[2], FLEX[3]
+    return true
+  end
+  if cls == "flex-wrap" or cls == "flex-nowrap" then
+    style.flexWrap = cls == "flex-wrap"
+    return true
+  end
+  -- grow, grow-0, grow-2 / shrink, shrink-0: a plain non-negative number
+  local gs, gn = cls:match("^(%a+)%-?(%d*%.?%d*)$")
+  if (gs == "grow" or gs == "shrink") and (cls == gs or gn ~= "") then
+    style[gs] = cls == gs and 1 or tonumber(gn)
     return true
   end
 
