@@ -5,8 +5,9 @@
 --
 -- Supported style fields today: width, height, bg, borderWidth, borderColor, and for text: textColor,
 -- fontSize, textAlign, verticalAlign, wrap, maxLines, leading, shadow, transform.
--- Parsed but not rendered here: radius (WHITE8X8 has no rounded corners); padding and flex fields
--- are used by Widgets (layout).
+-- radius: WHITE8X8 has no rounded corners, so a frame with radius > 0 is drawn from stepped strips of
+-- colour textures (geometry in Round.lua) instead of a backdrop; the radius is capped (see Round).
+-- Padding and flex fields are used by Widgets (layout).
 Blazon = Blazon or {}
 local BZ = Blazon
 local T = BZ.Tokens
@@ -300,7 +301,7 @@ function A.Text(fs, style, standalone)
   end
 end
 
-local function paintBackground(frame, style, st)
+local function paintFlat(frame, style, st)
   local bg = style.bg or TRANSPARENT
   local bw = style.borderWidth or 0
 
@@ -328,6 +329,90 @@ local function paintBackground(frame, style, st)
       st.bgTexture:SetAllPoints()
     end
     st.bgTexture:SetColorTexture(bg[1], bg[2], bg[3], bg[4])
+    st.bgTexture:Show()
+  end
+end
+
+-- Hand a list of rects to a pool of textures (created on demand, extras hidden).
+-- Positions are only set when the geometry changed; colours are set every time (hover repaints).
+local function layoutRects(frame, pool, rects, color, moved)
+  for i, rect in ipairs(rects) do
+    local tex = pool[i]
+    if not tex then
+      tex = frame:CreateTexture(nil, "BACKGROUND", nil, -8)
+      pool[i] = tex
+      moved = true
+    end
+    if moved then
+      tex:ClearAllPoints()
+      tex:SetPoint("TOPLEFT", frame, "TOPLEFT", rect.x, -rect.y)
+      tex:SetSize(rect.w, rect.h)
+    end
+    tex:SetColorTexture(color[1], color[2], color[3], color[4])
+    tex:Show()
+  end
+  for i = #rects + 1, #pool do pool[i]:Hide() end
+end
+
+local function hideRounded(st)
+  if not st.round then return end
+  for _, pool in pairs({ st.round.fill, st.round.border }) do
+    for _, tex in ipairs(pool) do tex:Hide() end
+  end
+  st.round.key = nil
+end
+
+local paintBackground
+
+-- Repaint when the frame is resized: the strips depend on the pixel size.
+local function watchSize(frame, st)
+  if st.sizeHooked or not frame.HookScript then return end
+  st.sizeHooked = true
+  frame:HookScript("OnSizeChanged", function()
+    if st.style then paintBackground(frame, st.style, st) end
+  end)
+end
+
+local function paintRounded(frame, style, st, radius)
+  local w, h = math.floor(frame:GetWidth()), math.floor(frame:GetHeight())
+  local bw = style.borderWidth or 0
+  local rd = st.round
+  if not rd then
+    rd = { fill = {}, border = {} }
+    st.round = rd
+  end
+  if frame.SetBackdrop and st.backdropKey ~= "round" then
+    frame:SetBackdrop(nil)
+    st.backdropKey = "round"
+  end
+  if st.bgTexture then st.bgTexture:Hide() end
+
+  local moved = false
+  local key = w .. ":" .. h .. ":" .. radius .. ":" .. bw
+  if rd.key ~= key then
+    rd.fillRects = BZ.Round.FillRects(w, h, radius, bw)
+    rd.borderRects = BZ.Round.BorderRects(w, h, radius, bw)
+    rd.key = key
+    moved = true
+  end
+  local bg = style.bg or TRANSPARENT
+  local bc = style.borderColor or T.DEFAULT_BORDER
+  layoutRects(frame, rd.fill, rd.fillRects, bg, moved)
+  layoutRects(frame, rd.border, rd.borderRects, bc, moved)
+end
+
+function paintBackground(frame, style, st)
+  st.style = style
+  local radius = 0
+  if BZ.Round and type(style.radius) == "number" and style.radius > 0 then
+    watchSize(frame, st)
+    radius = BZ.Round.Radius(style.radius, frame:GetWidth(), frame:GetHeight())
+  end
+  if radius > 0 then
+    paintRounded(frame, style, st, radius)
+  else
+    hideRounded(st)
+    paintFlat(frame, style, st)
   end
 end
 
