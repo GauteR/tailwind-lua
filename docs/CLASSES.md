@@ -12,7 +12,7 @@ Names follow [Tailwind CSS](https://tailwindcss.com/docs). Unknown classes are c
 | [Padding](https://tailwindcss.com/docs/padding) | `p-N`, `px-N`, `py-N`, `pt-N`, `pr-N`, `pb-N`, `pl-N` |
 | [Margin](https://tailwindcss.com/docs/margin) | `m-N`, `mx-N`, `my-N`, `mt-N`, `mr-N`, `mb-N`, `ml-N`, negative (`-mt-2`), arbitrary (`m-[13px]`) and `auto` (`ml-auto`, `mx-auto`) |
 | [Space between](https://tailwindcss.com/docs/space) | `space-x-N`, `space-y-N`, negative (`-space-x-2`) and arbitrary (`space-x-[6px]`) |
-| [Width](https://tailwindcss.com/docs/width), [height](https://tailwindcss.com/docs/height), [size](https://tailwindcss.com/docs/size) | `w-N`, `h-N`, `size-N` |
+| [Width](https://tailwindcss.com/docs/width), [height](https://tailwindcss.com/docs/height), [size](https://tailwindcss.com/docs/size) | `w-N`, `h-N`, `size-N`, `w-full`, `w-1/2`, `w-[50%]`, and `min-w-*`, `max-w-*`, `min-h-*`, `max-h-*` |
 | [Background colour](https://tailwindcss.com/docs/background-color) | `bg-<colour>`, `bg-<colour>/<opacity>` |
 | [Border width](https://tailwindcss.com/docs/border-width), [colour](https://tailwindcss.com/docs/border-color) | `border` (1px), `border-0/2/4/8`, `border-<colour>` |
 | [Border radius](https://tailwindcss.com/docs/border-radius) | `rounded`, `rounded-none/sm/md/lg/xl/2xl/full` |
@@ -21,6 +21,24 @@ Names follow [Tailwind CSS](https://tailwindcss.com/docs). Unknown classes are c
 | [Hover, focus and other states](https://tailwindcss.com/docs/hover-focus-and-other-states) | `hover:`, `disabled:`, `active:` (one prefix per class) |
 
 Colours: `white`, `black`, `transparent`, and the full Tailwind v3 default palette: `slate`, `gray`, `zinc`, `neutral`, `stone`, `red`, `orange`, `amber`, `yellow`, `lime`, `green`, `emerald`, `teal`, `cyan`, `sky`, `blue`, `indigo`, `violet`, `purple`, `fuchsia`, `pink`, `rose`, each in 50-950.
+
+## Sizes
+
+`w-*`, `h-*` and `size-*` take a spacing step (`w-4`), an arbitrary length (`w-[13px]`) or a share of the parent: `full`, a fraction (`w-1/2`, `h-2/3`, any `n/d` up to `d/d`) or a percentage (`w-[50%]`, over 100% is allowed). `min-w-*`, `max-w-*`, `min-h-*` and `max-h-*` take the same values (`min-w-0`, `max-h-[200px]`, `max-w-1/2`).
+
+```lua
+-- half of the parent's width, the whole of its height
+BZ.Box(parent, "absolute left-0 top-0 w-1/2 h-full bg-slate-800")
+-- as wide as the parent, but never wider than 300px or narrower than 100px
+BZ.Box(parent, "absolute left-0 top-0 w-full min-w-[100px] max-w-[300px] h-8 bg-slate-700")
+```
+
+- A percentage is a share of the parent frame's size (`UIParent` when it has no parent). It is drawn again whenever the parent resizes (one `OnSizeChanged` hook per parent), also for `BZ.Text` with `w-*`/`h-*`.
+- Inside a flex container the share is of the container's inner size (padding left out). A flex container without a width (or height) class fits its content, so it has nothing to take a share of: a percentage child is then treated as auto on that axis, as in CSS.
+- A parent that has no size yet (0 wide) resolves nothing; the child keeps its size until the parent has one.
+- `min-*` wins over `max-*`. Without a `w-*`/`h-*` class they clamp the current size; on a flex container that fits its content they clamp the fitted size.
+- A later pixel or percentage class replaces the earlier one (`w-64 w-1/2` is half the parent), also in a `hover:` variant.
+- Not supported: `w-screen`, `w-min`, `w-max`, `w-fit`, `max-w-none`, `calc()`.
 
 ## Position and layers
 
@@ -67,7 +85,7 @@ BZ.Box(parent, "absolute inset-x-0 top-[26px] h-6 bg-slate-700")
 
 Like Tailwind, a value in square brackets replaces a token: `w-[13px]`, `h-[2rem]`, `p-[6px]`, `px-[0.5rem]`, `gap-[6px]`, `size-[10px]`, `border-[3px]`, `rounded-[5px]`, `text-[18px]`, `leading-[1.4]` (a multiplier) or `leading-[20px]`, `line-clamp-[4]`.
 
-- Lengths are `px` or `rem` (1rem = 16px). A bare `0` is allowed. Not supported: `em`, percentages, `calc()`, negative values.
+- Lengths are `px` or `rem` (1rem = 16px). A bare `0` is allowed. Not supported: `em`, `calc()`, negative values. A percentage (`w-[50%]`) is only valid in sizes, see [Sizes](#sizes).
 - Colours work for every colour class (`bg-`, `border-`, `text-`, `text-shadow-`): `#rgb`, `#rgba`, `#rrggbb`, `#rrggbbaa`, `rgb(30,41,59)`, `rgba(255,0,0,0.5)` (commas, no spaces). `bg-[#1e293b]/50` sets the alpha. `text-[length:18px]` and `text-[color:#fff]` pick the type when needed, as in Tailwind.
 - `font-[Fonts/ARIALN.TTF]` sets the font file, from a file the client already has (nothing is bundled). It must end in `.ttf` or `.otf`. Forward slashes are turned into backslashes. Unlike Tailwind, underscores are not turned into spaces, so `FRIZQT__.TTF` works. A path the client rejects leaves the font unchanged.
 - An invalid arbitrary value is reported as an unknown class.
@@ -105,7 +123,8 @@ row:Add(BZ.Button(row, "w-16 h-6 bg-slate-700", { text = "B" }))
 - Auto margins (`ml-auto`, `mr-auto`, `mt-auto`, `mb-auto`, `mx-auto`, `my-auto`) take the free space and win over `justify-*` and `items-*`: `ml-auto` pushes a child to the end, `mx-auto` centres it. With no free space they are 0.
 - `space-x-*` and `space-y-*` add space before every child except the first, as in Tailwind (a left or top margin on all but the first). They add to `gap` and to margins, apply on their own axis whatever the flex direction (`space-x` in a column offsets each child but the first to the right), and skip hidden and absolute children. `space-x-reverse` and `space-y-reverse` are not supported.
 - Margins have no effect on a child of a box that is not `flex`.
-- Not supported: wrapping, `grow`/`shrink`, percentage sizes, removing a child.
+- Percentage sizes (`w-1/2`, `w-full`) of children use the container's inner size, see [Sizes](#sizes).
+- Not supported: wrapping, `grow`/`shrink`, removing a child.
 
 ## Presets
 
@@ -116,7 +135,7 @@ row:Add(BZ.Button(row, "w-16 h-6 bg-slate-700", { text = "B" }))
 
 `hover:` applies while the mouse is over the widget, `active:` while it is pressed or locked with `LockHighlight()`, `disabled:` after `Disable()`. Priority: `disabled:` over `active:` over `hover:`; a variant only overrides the fields it sets.
 
-Not supported yet: arbitrary values (`w-[13px]`), percentage or `full` sizes, stacked variants, responsive prefixes.
+Not supported yet: stacked variants, responsive prefixes.
 
 ## Contrast check
 

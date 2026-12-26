@@ -78,6 +78,33 @@ local function spacingValue(token)
   return T.Spacing(token)
 end
 
+-- Size token: "full", "1/2", "[50%]", "[13px]" or a spacing step -> px, pct (a fraction of the
+-- parent). Exactly one is set; both nil means the token is invalid.
+local function sizeToken(token)
+  if token == "full" then return nil, 1 end
+  local n, d = token:match("^(%d+)/(%d+)$")
+  if n then
+    n, d = tonumber(n), tonumber(d)
+    if d == 0 or n > d then return nil, nil end
+    return nil, n / d
+  end
+  local inner = V.Bracket(token)
+  if inner then
+    local pct = V.Percent(inner)
+    if pct then return nil, pct end
+    return V.Length(inner), nil
+  end
+  return T.Spacing(token), nil
+end
+
+-- Set a size field (width, minHeight ...) and its percentage twin; one replaces the other.
+local function setSize(style, key, token)
+  local px, pct = sizeToken(token)
+  if px == nil and pct == nil then return false end
+  style[key], style[key .. "Pct"] = px, pct
+  return true
+end
+
 -- "slate-800/50", "[#1e293b]" or "[#1e293b]/50" -> colour table (or nil)
 local function parseColor(spec)
   local name, opacity = spec:match("^(.-)/(%d+)$")
@@ -257,27 +284,20 @@ local function applyUtility(style, cls)
   end
 
   rest = cls:match("^w%-(.+)$")
-  if rest then
-    local v = spacingValue(rest)
-    if v == nil then return false end
-    style.width = v
-    return true
-  end
+  if rest then return setSize(style, "width", rest) end
 
   rest = cls:match("^h%-(.+)$")
-  if rest then
-    local v = spacingValue(rest)
-    if v == nil then return false end
-    style.height = v
-    return true
-  end
+  if rest then return setSize(style, "height", rest) end
 
   rest = cls:match("^size%-(.+)$")
   if rest then
-    local v = spacingValue(rest)
-    if v == nil then return false end
-    style.width, style.height = v, v
+    if not (setSize(style, "width", rest) and setSize(style, "height", rest)) then return false end
     return true
+  end
+
+  local bound, axis, token = cls:match("^(m[ia][nx])%-([wh])%-(.+)$")
+  if bound == "min" or bound == "max" then
+    return setSize(style, bound .. (axis == "w" and "Width" or "Height"), token)
   end
 
   -- space-x-2, -space-y-[3px]: space before every flow child but the first (see Layout)

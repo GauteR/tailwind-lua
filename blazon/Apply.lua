@@ -3,13 +3,15 @@
 -- else a background texture (no border in that fallback).
 -- Protected frames are not touched in combat: the latest style is kept and applied after combat.
 --
--- Supported style fields today: width, height, bg, borderWidth, borderColor, and for text: textColor,
+-- Supported style fields today: width, height (pixels, or a percentage of the parent: w-1/2, w-full,
+-- re-applied when the parent resizes), min/max width and height, bg, borderWidth, borderColor, and for text: textColor,
 -- fontSize, textAlign, verticalAlign, wrap, maxLines, leading, shadow, transform.
 -- Parsed but not rendered here: radius (WHITE8X8 has no rounded corners); padding and flex fields
 -- are used by Widgets (layout).
 Blazon = Blazon or {}
 local BZ = Blazon
 local T = BZ.Tokens
+local Z = BZ.Size
 
 BZ.Apply = BZ.Apply or {}
 local A = BZ.Apply
@@ -54,6 +56,85 @@ local function currentFontSize(fs)
   return size or 12
 end
 
+-- Parent size for percentage sizes. For a flex container (a box with a flex class) it is the inner
+-- size, padding excluded, and only on an axis that has a size class of its own: a container that
+-- fits its content has nothing to take a percentage of (as in CSS), so the child is treated as auto.
+-- Unsized frames (width 0) and a parent without GetWidth (UIParent in tests) give nil.
+function A.ContentSize(frame)
+  if not (frame and frame.GetWidth and frame.GetHeight) then return nil, nil end
+  local w, h = frame:GetWidth(), frame:GetHeight()
+  local st = frame.bz and frame.bz.style
+  if st and st.display == "flex" then
+    if not (st.width or st.widthPct) then w = nil end
+    if not (st.height or st.heightPct) then h = nil end
+    local pad = st.padding
+    if pad then
+      if w then w = w - pad.left - pad.right end
+      if h then h = h - pad.top - pad.bottom end
+    end
+  end
+  if w and w <= 0 then w = nil end
+  if h and h <= 0 then h = nil end
+  return w, h
+end
+
+local function parentOf(region)
+  return (region.GetParent and region:GetParent()) or UIParent
+end
+
+--- ContentSize of the region's parent: what a percentage size of the region is a part of.
+function A.ParentSize(region)
+  return A.ContentSize(parentOf(region))
+end
+
+-- Regions whose size depends on their parent are re-applied when the parent's size changes: one
+-- OnSizeChanged hook per parent, a weak set of the children that use it. A flex parent also lays
+-- out again, since the children changed size.
+local watchers = setmetatable({}, { __mode = "k" })
+
+local function reapply(child)
+  local st = info[child]
+  if st and st.style then
+    A.Frame(child, st.style)
+    return
+  end
+  local ts = textInfo[child]
+  if ts and ts.standaloneStyle then A.Text(child, ts.standaloneStyle, true) end
+end
+
+local function watch(child, st, parent, on)
+  if st.watching and (not on or st.watching ~= parent) then
+    local old = watchers[st.watching]
+    if old then old.set[child] = nil end
+    st.watching = nil
+  end
+  if not on or st.watching == parent or not (parent and parent.HookScript) then return end
+  local w = watchers[parent]
+  if not w then
+    w = { set = setmetatable({}, { __mode = "k" }) }
+    watchers[parent] = w
+    parent:HookScript("OnSizeChanged", function()
+      local list = {}
+      for c in pairs(w.set) do list[#list + 1] = c end
+      for _, c in ipairs(list) do reapply(c) end
+      local style = parent.bz and parent.bz.style
+      if #list > 0 and style and style.display == "flex" and parent.Relayout then parent:Relayout() end
+    end)
+  end
+  w.set[child] = true
+  st.watching = parent
+end
+
+-- width and height a style asks for, in pixels, for a region inside its parent
+local function resolveSize(region, style, current)
+  local parent = parentOf(region)
+  local pw, ph = A.ContentSize(parent)
+  local cw, ch
+  if current then cw, ch = region:GetWidth(), region:GetHeight() end
+  local w, h = Z.Resolve(style, pw, ph, cw, ch)
+  return w, h, parent
+end
+
 -- Text fields, applied in this order. For each: has(fs) says whether the client object supports it,
 -- value(style, fs) is what the style asks for (nil = not set), read(fs) captures the object's own
 -- value the first time we change it, write(fs, v) sets a value. A field that was applied and is no
@@ -95,7 +176,7 @@ local TEXT_FIELDS = {
     key = "width",
     standalone = true,
     has = function(fs) return fs.SetWidth ~= nil end,
-    value = function(style) return style.width end,
+    value = function(style, fs) local w = resolveSize(fs, style, false); return w end,
     read = function(fs) return fs.GetWidth and fs:GetWidth() or 0 end,
     write = function(fs, v) fs:SetWidth(v) end,
   },
@@ -103,7 +184,7 @@ local TEXT_FIELDS = {
     key = "height",
     standalone = true,
     has = function(fs) return fs.SetHeight ~= nil end,
-    value = function(style) return style.height end,
+    value = function(style, fs) local _, h = resolveSize(fs, style, false); return h end,
     read = function(fs) return fs.GetHeight and fs:GetHeight() or 0 end,
     write = function(fs, v) fs:SetHeight(v) end,
   },
@@ -286,6 +367,10 @@ function A.Text(fs, style, standalone)
     runFields(fs, style, st, BEHAVIOR_FIELDS, true)
   end
   runFields(fs, style, st, TEXT_FIELDS, standalone)
+  if standalone then
+    st.standaloneStyle = style
+    watch(fs, st, parentOf(fs), Z.UsesParent(style))
+  end
 
   local want = style.transform
   if want == "none" then want = nil end
@@ -347,8 +432,11 @@ function A.Frame(frame, style)
     info[frame] = st
   end
 
-  if style.width then frame:SetWidth(style.width) end
-  if style.height then frame:SetHeight(style.height) end
+  st.style = style
+  local w, h, parent = resolveSize(frame, style, true)
+  if w then frame:SetWidth(w) end
+  if h then frame:SetHeight(h) end
+  watch(frame, st, parent, Z.UsesParent(style))
   applyPlacement(frame, style, st)
   paintBackground(frame, style, st)
   runFields(frame, style, st, BEHAVIOR_FIELDS, true)

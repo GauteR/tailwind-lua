@@ -40,4 +40,17 @@ t.assert_eq(parsed.variants.hover.width, nil, "resolve does not mutate variants"
 -- nil parsed result is tolerated
 t.assert_eq(next(S.Resolve(nil, {})), nil, "nil parsed gives empty style")
 
+-- a variant pixel size replaces a base percentage (and the other way round)
+local sized = BZ.Parser.Parse("w-1/2 hover:w-16 h-8 hover:h-full min-w-4 hover:min-w-1/2")
+s = S.Resolve(sized, { hover = true })
+t.assert_eq(s.width, 64, "hover pixel width")
+t.assert_eq(s.widthPct, nil, "hover pixel width drops the base percentage")
+t.assert_eq(s.heightPct, 1, "hover percentage height")
+t.assert_eq(s.height, nil, "hover percentage height drops the base pixels")
+t.assert_eq(s.minWidthPct, 0.5, "hover min-w percentage")
+t.assert_eq(s.minWidth, nil, "hover min-w percentage drops the base pixels")
+s = S.Resolve(sized, {})
+t.assert_eq(s.widthPct, 0.5, "without hover the base percentage stays")
+t.assert_eq(sized.base.widthPct, 0.5, "resolve does not mutate the base size")
+
 t.finish()

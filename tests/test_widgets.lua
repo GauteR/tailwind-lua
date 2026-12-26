@@ -3,7 +3,7 @@ local dir = here:match("^(.*)[/\\]") or "."
 local t = dofile(dir .. "/helper.lua").new(here)
 local fakes = dofile(dir .. "/fakes.lua")
 
-local FILES = { "Config.lua", "Tokens.lua", "Values.lua", "Parser.lua", "Style.lua", "Layout.lua", "Position.lua", "Case.lua", "Contrast.lua", "Apply.lua", "Widgets.lua" }
+local FILES = { "Config.lua", "Tokens.lua", "Values.lua", "Size.lua", "Parser.lua", "Style.lua", "Layout.lua", "Position.lua", "Case.lua", "Contrast.lua", "Apply.lua", "Widgets.lua" }
 local function r(c) return math.floor(c * 255 + 0.5) end
 
 ---------------------------------------------------------------------------
@@ -121,6 +121,30 @@ local f1 = BZ.Box(fixed, "w-8 h-4")
 fixed:Add(f1)
 t.assert_eq(fixed.width .. "x" .. fixed.height, "128x64", "explicit size is not overwritten")
 t.assert_eq(pt(f1), "TOPLEFT:96,0", "justify-end places the child at the right edge")
+
+-- percentage and min/max sizes
+local pbox = BZ.Box(UIParent, "flex w-[200px] h-[100px] p-[10px]")
+local pc = BZ.Box(pbox, "w-1/2 h-full")
+local fixedKid = BZ.Box(pbox, "w-4 h-4")
+pbox:Add(pc)
+pbox:Add(fixedKid)
+t.assert_eq(pc.width .. "x" .. pc.height, "90.0x80", "flex child percentages use the inner size")
+t.assert_eq(pt(pc), "TOPLEFT:10,-10", "percentage child is positioned")
+t.assert_eq(pt(fixedKid), "TOPLEFT:100.0,-10", "the next child follows the resolved width")
+pbox.width = 100
+pbox:Fire("OnSizeChanged", 100, 100)
+t.assert_eq(pc.width, 40, "flex child follows when the container resizes")
+t.assert_eq(pt(fixedKid), "TOPLEFT:50.0,-10", "and the layout runs again")
+
+local abox = BZ.Box(UIParent, "flex")
+local ac = BZ.Box(abox, "w-full h-4")
+abox:Add(ac)
+t.assert_eq(abox.width, 0, "a container that fits its content ignores a percentage child")
+
+local mbox = BZ.Box(UIParent, "flex min-w-[100px] max-h-[10px]")
+local mc = BZ.Box(mbox, "w-4 h-8")
+mbox:Add(mc)
+t.assert_eq(mbox.width .. "x" .. mbox.height, "100x10", "min/max clamp a container that fits its content")
 
 -- stretch sizes the children on the cross axis
 local stretch = BZ.Box(UIParent, "flex items-stretch h-10")

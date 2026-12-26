@@ -13,6 +13,13 @@ local S = BZ.Style
 
 local ORDER = { "hover", "active", "disabled" }
 
+-- A size is either pixels or a percentage of the parent: a variant that sets one drops the other.
+local TWINS = {
+  { "width", "widthPct" }, { "height", "heightPct" },
+  { "minWidth", "minWidthPct" }, { "maxWidth", "maxWidthPct" },
+  { "minHeight", "minHeightPct" }, { "maxHeight", "maxHeightPct" },
+}
+
 function S.Resolve(parsed, state)
   local out = {}
   if not parsed then return out end
@@ -22,6 +29,10 @@ function S.Resolve(parsed, state)
     local variant = parsed.variants[name]
     if state[name] and variant then
       for key, value in pairs(variant) do out[key] = value end
+      for _, twin in ipairs(TWINS) do
+        if variant[twin[1]] ~= nil then out[twin[2]] = nil end
+        if variant[twin[2]] ~= nil then out[twin[1]] = nil end
+      end
     end
   end
   return out

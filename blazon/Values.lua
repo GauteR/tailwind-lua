@@ -1,7 +1,7 @@
 -- Arbitrary values, the [..] part of Tailwind classes such as w-[13px] or bg-[#1e293b]. Pure Lua.
 --
 -- Lengths: px and rem (1rem = 16px, the browser default); a bare 0 is allowed. Not supported: em,
--- percentages, calc(), negative values.
+-- calc(), negative values. Percentages are read by Percent (only sizes and insets take them).
 -- Colours: #rgb, #rgba, #rrggbb, #rrggbbaa and rgb()/rgba() with comma separated parts.
 Blazon = Blazon or {}
 local BZ = Blazon
@@ -33,6 +33,14 @@ function V.Length(text)
   if unit == "rem" then return clean(n * REM) end
   if unit == "" and n == 0 then return 0 end
   return nil
+end
+
+--- "50%" -> 0.5 (a fraction of the parent), or nil. Over 100% is allowed, as in CSS.
+function V.Percent(text)
+  if type(text) ~= "string" then return nil end
+  local num = text:match("^(%d*%.?%d+)%%$")
+  if not num then return nil end
+  return clean(tonumber(num) / 100)
 end
 
 --- "1.4" -> 1.4 (no unit), or nil.

@@ -7,7 +7,8 @@
 --   margin = { top, right, bottom, left } and auto = { top =, right =, bottom =, left = true } (auto margins).
 --   Margins count towards the outer size (so does style.spaceX / spaceY, a margin on all but the first child); auto margins take the free space and win over justify/items.
 -- Positions are offsets from the container's top-left corner, y growing downwards.
--- Without an explicit width or height the container fits its content plus padding.
+-- Without an explicit width or height the container fits its content plus padding. minWidth, maxWidth,
+-- minHeight and maxHeight (pixels) clamp the container either way; min wins over max.
 Blazon = Blazon or {}
 local BZ = Blazon
 
@@ -44,6 +45,12 @@ local function withSpace(style, sizes)
   return out
 end
 
+local function clamp(value, lo, hi)
+  if hi and value > hi then value = hi end
+  if lo and value < lo then value = lo end
+  return value
+end
+
 function L.Compute(style, sizes)
   style = style or {}
   sizes = withSpace(style, sizes)
@@ -78,6 +85,10 @@ function L.Compute(style, sizes)
   if row then explicitMain, explicitCross = style.width, style.height end
   local containerMain = explicitMain or (mainTotal + padMain)
   local containerCross = explicitCross or (crossMax + padCross)
+  local minMain, maxMain, minCross, maxCross = style.minWidth, style.maxWidth, style.minHeight, style.maxHeight
+  if not row then minMain, maxMain, minCross, maxCross = minCross, maxCross, minMain, maxMain end
+  containerMain = clamp(containerMain, minMain, maxMain)
+  containerCross = clamp(containerCross, minCross, maxCross)
   local innerMain = containerMain - padMain
   local innerCross = containerCross - padCross
 
