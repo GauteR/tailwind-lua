@@ -172,4 +172,16 @@ t.assert_eq(pos(compute("flex justify-between space-x-1 w-25", { A, B, C })), "0
 -- an explicit margin on the same axis is kept
 t.assert_eq(pos(compute("flex space-x-2", { withMargin(A, "ml-1"), withMargin(B, "ml-1") })), "4,0,10,20 26,0,30,40", "space-x and ml-1 add up")
 
+-- min/max sizes on the container clamp its fitted or explicit size
+r = compute("flex min-w-[100px]", { A, B })
+t.assert_eq(size(r), "100x40", "min-w grows a fitted container")
+r = compute("flex max-w-[30px] gap-2", { A, B })
+t.assert_eq(size(r), "30x40", "max-w shrinks a fitted container")
+r = compute("flex w-[50px] min-w-[80px] max-h-[10px]", { A, B })
+t.assert_eq(size(r), "80x10", "min/max also clamp an explicit size")
+r = compute("flex flex-col min-h-[200px]", { A, B })
+t.assert_eq(r.height, 200, "min-h on a column")
+r = compute("flex w-[50px] min-w-[80px] max-w-[60px]", { A })
+t.assert_eq(r.width, 80, "min wins over max in the layout too")
+
 t.finish()

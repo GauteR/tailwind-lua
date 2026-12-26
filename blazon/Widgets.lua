@@ -7,7 +7,7 @@
 Blazon = Blazon or {}
 local BZ = Blazon
 
-local P, S, A, L, K = BZ.Parser, BZ.Style, BZ.Apply, BZ.Layout, BZ.Contrast
+local P, S, A, L, K, Z = BZ.Parser, BZ.Style, BZ.Apply, BZ.Layout, BZ.Contrast, BZ.Size
 
 -- Size of a child for layout. FontStrings report their text size through GetStringWidth/Height
 -- until they get an explicit size.
@@ -32,26 +32,43 @@ local function relayout(frame)
     if not (cs and (cs.position == "absolute" or cs.hidden == true)) then flow[#flow + 1] = child end
   end
 
-  local sizes = {}
+  -- percentage and min/max sizes in pixels: the container's own against its parent, the children's
+  -- against the container's inner size
+  local pw, ph = A.ParentSize(frame)
+  local px = Z.Px(style, pw, ph)
+  local eff = {}
+  for key, value in pairs(style) do eff[key] = value end
+  for _, key in ipairs({ "width", "height", "minWidth", "maxWidth", "minHeight", "maxHeight" }) do
+    eff[key] = px[key]
+  end
+  local innerW, innerH = A.ContentSize(frame)
+
+  local sizes, measured = {}, {}
   for i, child in ipairs(flow) do
     sizes[i] = measure(child)
+    measured[i] = { sizes[i][1], sizes[i][2] }
     local cs = child.bz and child.bz.style
     if cs then
       sizes[i].margin = cs.margin
       sizes[i].auto = cs.marginAuto
+      if Z.UsesParent(cs) or cs.minWidth or cs.maxWidth or cs.minHeight or cs.maxHeight then
+        local w, h = Z.Resolve(cs, innerW, innerH, sizes[i][1], sizes[i][2])
+        if w then sizes[i][1] = w end
+        if h then sizes[i][2] = h end
+      end
     end
   end
-  local result = L.Compute(style, sizes)
+  local result = L.Compute(eff, sizes)
 
   for i, child in ipairs(flow) do
     local item = result.items[i]
     child:ClearAllPoints()
     child:SetPoint("TOPLEFT", frame, "TOPLEFT", item.x, -item.y)
-    if item.w ~= sizes[i][1] then child:SetWidth(item.w) end
-    if item.h ~= sizes[i][2] then child:SetHeight(item.h) end
+    if item.w ~= measured[i][1] then child:SetWidth(item.w) end
+    if item.h ~= measured[i][2] then child:SetHeight(item.h) end
   end
-  if not style.width then frame:SetWidth(result.width) end
-  if not style.height then frame:SetHeight(result.height) end
+  if not eff.width then frame:SetWidth(result.width) end
+  if not eff.height then frame:SetHeight(result.height) end
 end
 
 -- Config.STRICT: report text/background pairs below WCAG AA, once per classes + colours.

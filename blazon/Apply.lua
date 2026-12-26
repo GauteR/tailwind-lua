@@ -82,6 +82,11 @@ local function parentOf(region)
   return (region.GetParent and region:GetParent()) or UIParent
 end
 
+--- ContentSize of the region's parent: what a percentage size of the region is a part of.
+function A.ParentSize(region)
+  return A.ContentSize(parentOf(region))
+end
+
 -- Regions whose size depends on their parent are re-applied when the parent's size changes: one
 -- OnSizeChanged hook per parent, a weak set of the children that use it. A flex parent also lays
 -- out again, since the children changed size.
