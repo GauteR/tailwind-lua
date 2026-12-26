@@ -9,10 +9,19 @@ local BZ = Blazon
 
 local P, S, A, L, K = BZ.Parser, BZ.Style, BZ.Apply, BZ.Layout, BZ.Contrast
 
+-- Sizes Blazon gave a child (flex grow/shrink/stretch), with the natural size it had before. They
+-- are not read back as the child's content size on the next layout.
+local assigned = setmetatable({}, { __mode = "k" })
+
 -- Size of a child for layout. FontStrings report their text size through GetStringWidth/Height
 -- until they get an explicit size.
 local function measure(child)
   local w, h = child:GetWidth(), child:GetHeight()
+  local given = assigned[child]
+  if given then
+    if given.w and w == given.w then w = given.natW end
+    if given.h and h == given.h then h = given.natH end
+  end
   if (not w or w == 0) and child.GetStringWidth then w = child:GetStringWidth() end
   if (not h or h == 0) and child.GetStringHeight then h = child:GetStringHeight() end
   return { w or 0, h or 0 }
@@ -39,7 +48,11 @@ local function relayout(frame)
     if cs then
       sizes[i].margin = cs.margin
       sizes[i].auto = cs.marginAuto
+      sizes[i].grow, sizes[i].shrink, sizes[i].basis = cs.grow, cs.shrink, cs.basis
     end
+    -- a child without a size class is never squeezed below its content
+    if not (cs and cs.width) then sizes[i].minW = sizes[i][1] end
+    if not (cs and cs.height) then sizes[i].minH = sizes[i][2] end
   end
   local result = L.Compute(style, sizes)
 
@@ -47,8 +60,20 @@ local function relayout(frame)
     local item = result.items[i]
     child:ClearAllPoints()
     child:SetPoint("TOPLEFT", frame, "TOPLEFT", item.x, -item.y)
-    if item.w ~= sizes[i][1] then child:SetWidth(item.w) end
-    if item.h ~= sizes[i][2] then child:SetHeight(item.h) end
+    local given = assigned[child] or {}
+    if item.w ~= sizes[i][1] then
+      child:SetWidth(item.w)
+      given.w, given.natW = item.w, sizes[i][1]
+    else
+      given.w = nil
+    end
+    if item.h ~= sizes[i][2] then
+      child:SetHeight(item.h)
+      given.h, given.natH = item.h, sizes[i][2]
+    else
+      given.h = nil
+    end
+    assigned[child] = given
   end
   if not style.width then frame:SetWidth(result.width) end
   if not style.height then frame:SetHeight(result.height) end

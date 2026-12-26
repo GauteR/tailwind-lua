@@ -39,7 +39,7 @@ for i = 1, 20 do
   local ok = Demo.Select(i)
   if ok then pagesCount = pagesCount + 1 end
 end
-t.assert_eq(pagesCount, 6, "six pages")
+t.assert_eq(pagesCount, 7, "seven pages")
 t.assert_eq(Demo.Select(99), false, "an unknown page index is refused")
 t.assert_eq(Demo.Select("text"), true, "pages can be selected by name")
 t.assert_eq(Demo.current, 4, "text is page 4")

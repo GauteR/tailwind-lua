@@ -6,6 +6,8 @@
 -- sizes: array of { width, height } for the children, in order. An entry may also carry
 --   margin = { top, right, bottom, left } and auto = { top =, right =, bottom =, left = true } (auto margins).
 --   Margins count towards the outer size (so does style.spaceX / spaceY, a margin on all but the first child); auto margins take the free space and win over justify/items.
+--   grow / shrink / basis (from flex-1, grow, shrink ...) share free space or take overflow on the main axis, but only
+--   when the container has an explicit main size. minW / minH are the smallest size such a child may get.
 -- Positions are offsets from the container's top-left corner, y growing downwards.
 -- Without an explicit width or height the container fits its content plus padding.
 Blazon = Blazon or {}

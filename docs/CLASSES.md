@@ -18,7 +18,7 @@ Names follow [Tailwind CSS](https://tailwindcss.com/docs). Unknown classes are c
 | [Border radius](https://tailwindcss.com/docs/border-radius) | `rounded`, `rounded-none/sm/md/lg/xl/2xl/full` |
 | [Text colour](https://tailwindcss.com/docs/text-color), [font size](https://tailwindcss.com/docs/font-size) | `text-<colour>`, `text-xs/sm/base/lg/xl/2xl/3xl` |
 | [Flexbox](https://tailwindcss.com/docs/flex-direction), [gap](https://tailwindcss.com/docs/gap), [justify](https://tailwindcss.com/docs/justify-content), [items](https://tailwindcss.com/docs/align-items) | `flex`, `flex-row`, `flex-col`, `gap-N`, `justify-start/center/end/between`, `items-start/center/end/stretch` |
-| [Flex grow, shrink and basis](https://tailwindcss.com/docs/flex), [wrap](https://tailwindcss.com/docs/flex-wrap), [gap](https://tailwindcss.com/docs/gap) per axis | `flex-1`, `flex-auto`, `flex-initial`, `flex-none`, `grow`, `grow-N`, `shrink`, `shrink-N`, `flex-wrap`, `flex-nowrap`, `gap-x-N`, `gap-y-N` (parsed only so far; the layout follows in the next pull requests) |
+| [Flex grow, shrink and basis](https://tailwindcss.com/docs/flex), [wrap](https://tailwindcss.com/docs/flex-wrap), [gap](https://tailwindcss.com/docs/gap) per axis | `flex-1`, `flex-auto`, `flex-initial`, `flex-none`, `grow`, `grow-N`, `shrink`, `shrink-N`, `flex-wrap`, `flex-nowrap`, `gap-x-N`, `gap-y-N` (`flex-wrap` and `gap-x/y` are parsed only so far; the layout follows in the next pull request) |
 | [Hover, focus and other states](https://tailwindcss.com/docs/hover-focus-and-other-states) | `hover:`, `disabled:`, `active:` (one prefix per class) |
 
 Colours: `white`, `black`, `transparent`, and the full Tailwind v3 default palette: `slate`, `gray`, `zinc`, `neutral`, `stone`, `red`, `orange`, `amber`, `yellow`, `lime`, `green`, `emerald`, `teal`, `cyan`, `sky`, `blue`, `indigo`, `violet`, `purple`, `fuchsia`, `pink`, `rose`, each in 50-950.
@@ -106,7 +106,11 @@ row:Add(BZ.Button(row, "w-16 h-6 bg-slate-700", { text = "B" }))
 - Auto margins (`ml-auto`, `mr-auto`, `mt-auto`, `mb-auto`, `mx-auto`, `my-auto`) take the free space and win over `justify-*` and `items-*`: `ml-auto` pushes a child to the end, `mx-auto` centres it. With no free space they are 0.
 - `space-x-*` and `space-y-*` add space before every child except the first, as in Tailwind (a left or top margin on all but the first). They add to `gap` and to margins, apply on their own axis whatever the flex direction (`space-x` in a column offsets each child but the first to the right), and skip hidden and absolute children. `space-x-reverse` and `space-y-reverse` are not supported.
 - Margins have no effect on a child of a box that is not `flex`.
-- Not supported: wrapping, `grow`/`shrink`, percentage sizes, removing a child.
+- `flex-1` (grow 1, shrink 1, basis 0), `flex-auto` (1, 1, auto), `flex-initial` (0, 1, auto), `flex-none` (0, 0, auto), `grow`, `grow-N`, `shrink` and `shrink-N` go on the **children**. Free space is shared by grow factor after margins, `gap`, `space-*` and padding are taken out; overflow is taken from the children that shrink, in proportion to their size.
+- Grow and shrink need an explicit size on the container (`w-*` for a row, `h-*` for a column). A box without one fits its content, so there is nothing to share. Free space used by a growing child leaves nothing for `justify-*` or auto margins.
+- Unlike CSS, children do **not** shrink by default (`shrink` is 0): overflowing children keep their size unless they have `shrink`, `flex-1`, `flex-auto` or `flex-initial`.
+- A child that has no size class on the main axis (text, or a box that fits its content) is never squeezed below its content size, like `min-width: auto` in CSS. A child with a `w-*` / `h-*` class can shrink below it.
+- Not supported: wrapping, `basis-*`, percentage sizes, removing a child.
 
 ## Presets
 
