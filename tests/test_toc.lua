@@ -32,7 +32,7 @@ for _, name in ipairs({ "Box", "Text", "Button", "Panel" }) do
 end
 t.assert_eq(getmetatable(BZ.Window).__call ~= nil, true, "Window is callable")
 t.assert_eq(BZ.Config.DEMO, false, "the shipped Config has DEMO off")
-t.assert_eq(BZ.Config.ENABLED, true, "the shipped Config has ENABLED on")
+t.assert_eq(BZ.Config.ENABLED, nil, "the shipped Config has no feature flag")
 t.assert_eq(BZ.Demo, nil, "no demo module is created with the shipped Config")
 
 -- Short alias: the global BZ points at the library when it is free ...

@@ -16,7 +16,7 @@ Add the library to your TOC and guard against it being missing:
 ```lua
 local BZ = Blazon          -- nil when the addon is not installed
 if BZ and BZ.Box then
-  -- Box, Text, Button, Panel and Window exist when Config.ENABLED is true
+  -- Box, Text, Button, Panel and Window exist when the addon is installed
 end
 ```
 

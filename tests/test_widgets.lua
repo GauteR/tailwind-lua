@@ -7,18 +7,6 @@ local FILES = { "Config.lua", "Tokens.lua", "Values.lua", "Parser.lua", "Style.l
 local function r(c) return math.floor(c * 255 + 0.5) end
 
 ---------------------------------------------------------------------------
--- ENABLED = false: no widget API
----------------------------------------------------------------------------
-fakes.install()
-Blazon = nil
-dofile(dir .. "/../blazon/Config.lua")
-Blazon.Config.ENABLED = false
-for i = 2, #FILES do dofile(dir .. "/../blazon/" .. FILES[i]) end
-t.assert_eq(Blazon.Box, nil, "ENABLED = false creates no Box")
-t.assert_eq(Blazon.Button, nil, "ENABLED = false creates no Button")
-t.assert_eq(type(Blazon.Parser.Parse), "function", "parser stays available when disabled")
-
----------------------------------------------------------------------------
 -- Box
 ---------------------------------------------------------------------------
 local env = fakes.install()

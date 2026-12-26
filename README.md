@@ -31,7 +31,7 @@ Add the library to your TOC and guard against it being missing:
 ```lua
 local BZ = Blazon          -- nil when the addon is not installed
 if BZ and BZ.Box then
-  -- Box, Text, Button, Panel and Window exist when Config.ENABLED is true
+  -- Box, Text, Button, Panel and Window exist when the addon is installed
 end
 ```
 
@@ -63,7 +63,7 @@ The full coverage list is in [`docs/TAILWIND.md`](docs/TAILWIND.md).
 - Pure Lua core (no WoW API), tested outside the client.
 - A thin WoW adapter (`Apply`) applies resolved styles to frames, textures and backdrops. It uses `BackdropTemplate` when available and a texture fallback otherwise, and defers changes to protected frames until combat ends.
 - Standalone dependency addon with the global `Blazon`. No LibStub, no SavedVariables.
-- `Config.ENABLED` is the feature flag. When it is false the widget API is not created.
+- No feature flags: a library that can be switched off only limits its consumers. `Config` holds constants and development aids (`DEMO`, `STRICT`) only.
 
 ## Docs
 
