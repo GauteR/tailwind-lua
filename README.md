@@ -53,7 +53,7 @@ With `Config.STRICT = true`, unknown class names and text/background pairs below
 
 - No cascade, inheritance or stylesheet: a class string resolves to a plain style table per widget.
 - Text uses the fonts the client provides and Blazon ships no assets, so `font-bold`, `italic` and `tracking-*` cannot work. They are reported as "valid Tailwind, not supported on WoW" rather than as unknown classes.
-- `rounded-*` is parsed but not drawn yet; `flex-1` and fractional sizes are not implemented.
+- `rounded-*` is drawn as stepped corners (capped at 12px, not smooth); `flex-1` and fractional sizes are not implemented.
 - WoW additions: `z-[high]` (frame strata), `align-top/middle/bottom`, `font-[file]` for client fonts.
 
 The full coverage list is in [`docs/TAILWIND.md`](docs/TAILWIND.md).

@@ -85,7 +85,7 @@ Details on what the client supports: [the text API research notes](https://githu
 
 ## What is rendered
 
-`width`, `height`, `bg`, `border`/`border-<colour>` and `text-*` are applied to frames. `rounded` is parsed into the style table but not rendered yet (the flat WHITE8X8 backdrop has no rounded corners). `p-*` only has an effect inside a flex container (see below). Without `BackdropTemplate` only the background is drawn, not the border.
+`width`, `height`, `bg`, `border`/`border-<colour>` and `text-*` are applied to frames. `rounded-*` is drawn as stepped corners built from plain colour textures (no image assets): the radius is capped at 12px and at half the frame's short side, so `rounded-full` is a 12px corner on large frames. A rounded frame draws its border from textures too, so the border also works without `BackdropTemplate`. Radius changes follow the frame size. `p-*` only has an effect inside a flex container (see below). Without `BackdropTemplate` and without `rounded-*`, only the background is drawn, not the border.
 
 ## Flex layout
 

@@ -46,7 +46,6 @@ Blazon ships no external assets: no fonts, no images, no textures. Everything is
 - Fractions and `full` sizes (`w-1/2`, `w-full`), `min-*`/`max-*`.
 - Stacked variants (`hover:disabled:`), `focus:`, `first:`/`last:`, `group-hover:`.
 - Customising the theme (adding colours and spacing steps), like `tailwind.config.js`.
-- Rendering `rounded-*`.
 
 ### Typography and accessibility
 
