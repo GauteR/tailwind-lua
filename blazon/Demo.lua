@@ -391,6 +391,18 @@ pages[5] = { name = "Position", build = function(page)
   local inset = put(page, COL2, 358, "w-[260px] h-[60px] bg-slate-800 border border-slate-600")
   BZ.Box(inset, "absolute inset-0 m-2 bg-violet-500")
   cap(page, COL2, 422, "absolute inset-0 m-2")
+
+  head(page, 12, 444, "Percentage sizes: w-1/2 h-full, w-1/4 h-1/2")
+  local share = put(page, 12, 460, "w-[260px] h-[44px] bg-slate-800 border border-slate-600")
+  BZ.Box(share, "absolute left-0 top-0 w-1/2 h-full bg-green-500")
+  BZ.Box(share, "absolute right-0 bottom-0 w-1/4 h-1/2 bg-amber-500")
+  cap(page, 12, 508, "a share of the parent, drawn again when it resizes")
+
+  head(page, COL2, 444, "min-w and max-w clamp a percentage")
+  local clamp = put(page, COL2, 460, "w-[260px] h-[44px] bg-slate-800 border border-slate-600")
+  BZ.Box(clamp, "absolute left-0 top-0 w-full h-3 max-w-[100px] bg-violet-500")
+  BZ.Box(clamp, "absolute left-0 bottom-0 w-1/4 min-w-[150px] h-3 bg-blue-500")
+  cap(page, COL2, 508, "w-full max-w-[100px], w-1/4 min-w-[150px]")
 end }
 
 pages[6] = { name = "Contrast", build = function(page)
