@@ -53,6 +53,19 @@ end
 -- avail: the main space for the sizes alone (margins and gaps are already taken out).
 -- Free space is shared by grow; overflow is taken by shrink x base. A child that would end up
 -- below its floor is fixed at the floor and the rest share what is left.
+-- gap-x is the space between items in a row (columns in a column), gap-y the other one; both fall
+-- back to gap.
+local function mainGap(style, row)
+  local g = style.gapY
+  if row then g = style.gapX end
+  return g or style.gap or 0
+end
+local function crossGap(style, row)
+  local g = style.gapX
+  if row then g = style.gapY end
+  return g or style.gap or 0
+end
+
 local function flexSizes(base, floor, grow, shrink, avail)
   local n = #base
   local sizes, used = {}, 0
@@ -102,12 +115,74 @@ local function flexSizes(base, floor, grow, shrink, avail)
   return sizes
 end
 
+-- flex-wrap with an explicit main size: break the children into lines, lay each line out like a
+-- one-line container, and stack the lines on the cross axis.
+local function computeWrapped(style, sizes, row)
+  local pad = style.padding or NO_PADDING
+  local gapMain, gapCross = mainGap(style, row), crossGap(style, row)
+  local padMain = row and (pad.left + pad.right) or (pad.top + pad.bottom)
+  local padCross = row and (pad.top + pad.bottom) or (pad.left + pad.right)
+  local containerMain = style.height
+  if row then containerMain = style.width end
+  local innerMain = containerMain - padMain
+
+  -- a child counts with its basis, but not less than its floor, when deciding where a line ends
+  local lines, cur, used = {}, nil, 0
+  for i = 1, #sizes do
+    local e = sizes[i]
+    local ms, me = axisMargins(e, row)
+    local natural = row and e[1] or e[2]
+    local floor = (row and e.minW or e.minH) or 0
+    local outer = math.max(e.basis == 0 and 0 or natural, floor) + ms + me
+    if cur and used + gapMain + outer > innerMain + EPS then cur = nil end
+    if cur then
+      used = used + gapMain + outer
+    else
+      cur, used = {}, outer
+      lines[#lines + 1] = cur
+    end
+    cur[#cur + 1] = i
+  end
+
+  local lineStyle = { direction = style.direction, gap = gapMain, justify = style.justify, items = style.items }
+  if row then lineStyle.width = innerMain else lineStyle.height = innerMain end
+
+  local items, cursor = {}, 0
+  for li, line in ipairs(lines) do
+    local lineSizes = {}
+    for k, idx in ipairs(line) do lineSizes[k] = sizes[idx] end
+    local r = L.Compute(lineStyle, lineSizes)
+    for k, idx in ipairs(line) do
+      local it = r.items[k]
+      if row then
+        items[idx] = { x = it.x + pad.left, y = it.y + pad.top + cursor, w = it.w, h = it.h }
+      else
+        items[idx] = { x = it.x + pad.left + cursor, y = it.y + pad.top, w = it.w, h = it.h }
+      end
+    end
+    cursor = cursor + (row and r.height or r.width) + (li < #lines and gapCross or 0)
+  end
+
+  -- not `row and style.height or style.width`: a nil height would fall through to the width
+  local explicitCross = style.width
+  if row then explicitCross = style.height end
+  local containerCross = explicitCross or (cursor + padCross)
+  if row then return { items = items, width = containerMain, height = containerCross } end
+  return { items = items, width = containerCross, height = containerMain }
+end
+
 function L.Compute(style, sizes)
   style = style or {}
   sizes = withSpace(style, sizes)
+  local rowDir = (style.direction or "row") == "row"
+  local explicitMainSize = style.height
+  if rowDir then explicitMainSize = style.width end
+  if style.flexWrap and explicitMainSize then
+    return computeWrapped(style, sizes, rowDir)
+  end
   local pad = style.padding or NO_PADDING
-  local gap = style.gap or 0
   local row = (style.direction or "row") == "row"
+  local gap = mainGap(style, row)
   local n = #sizes
 
   -- main axis = the direction children flow in, cross axis = the other one. Margins count towards
