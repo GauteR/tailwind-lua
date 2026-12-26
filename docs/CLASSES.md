@@ -64,7 +64,8 @@ BZ.Box(parent, "absolute inset-x-0 top-[26px] h-6 bg-slate-700")
 - `z-N` sets the frame level to the parent's level + 1 + N (`z-0` is the default stacking, `z-10` above its siblings at `z-0`). `-z-N` goes below, never under level 0. `z-auto` does nothing.
 - `z-[background|low|medium|high|dialog|fullscreen|fullscreen_dialog|tooltip]` sets the frame strata. This is a WoW extension: Tailwind's z-index is only a number.
 - An inset can be a share of the parent: `left-1/2`, `top-1/4`, `inset-full`, `inset-x-[25%]`, `-left-1/2`. The share is of the parent frame's whole size (padding included, unlike sizes inside a flex container), and the element is anchored again when the parent resizes. A parent with no size yet counts as no inset. Margins are added on top (`left-1/2 ml-2`), and a pixel or percentage class replaces the earlier one.
-- Not supported yet: `translate-*`.
+- `translate-x-N`, `translate-y-N` (also `[3px]`, negative) move an absolute element by pixels, or by a share of its own size: `translate-x-1/2`, `-translate-y-full`. `left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2` centres an element of any size. As in CSS, a positive `translate-y` moves down. The element is anchored again when its own size changes; a `BZ.Text` needs `w-*`/`h-*` for a share of its size to work. Translating needs `absolute` (other elements are not positioned by Blazon).
+- Not supported: `translate-z`, `scale-*`, `rotate-*`.
 
 ## Visibility and behaviour
 

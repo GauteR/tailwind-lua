@@ -146,6 +146,23 @@ local function applyInset(style, cls)
   return nil
 end
 
+-- translate-x-2, -translate-y-1/2, translate-x-full, translate-y-[10px]: moves an absolute element
+-- by pixels or by a share of its own size. Returns true/false when the class is a translate class,
+-- nil if not.
+local function applyTranslate(style, cls)
+  local neg, axis, token = cls:match("^(%-?)translate%-([xy])%-(.+)$")
+  if not token then return nil end
+  local px, pct = sizeToken(token)
+  if px == nil and pct == nil then return false end
+  if neg == "-" then
+    if px and px ~= 0 then px = -px end
+    if pct and pct ~= 0 then pct = -pct end
+  end
+  local key = axis == "x" and "translateX" or "translateY"
+  style[key], style[key .. "Pct"] = px, pct
+  return true
+end
+
 -- z-10, -z-10, z-[5], z-[high]
 local function applyLayer(style, cls)
   local neg, token = cls:match("^(%-?)z%-(.+)$")
@@ -275,6 +292,8 @@ local function applyUtility(style, cls)
   handled = applyMargin(style, cls)
   if handled ~= nil then return handled end
   handled = applyLayer(style, cls)
+  if handled ~= nil then return handled end
+  handled = applyTranslate(style, cls)
   if handled ~= nil then return handled end
 
   -- padding: p-4, px-2, pt-0 ...

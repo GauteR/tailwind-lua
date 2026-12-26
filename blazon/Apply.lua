@@ -264,7 +264,13 @@ local function applyPlacement(region, style, st)
   -- percentage insets are a share of the parent frame itself (padding included)
   local pw, ph
   if parent.GetWidth and parent.GetHeight then pw, ph = parent:GetWidth(), parent:GetHeight() end
-  local anchors = BZ.Position.Anchors(style, pw, ph)
+  local ow, oh
+  if BZ.Position.UsesSelf(style) and region.GetWidth and region.GetHeight then ow, oh = region:GetWidth(), region:GetHeight() end
+  local anchors = BZ.Position.Anchors(style, pw, ph, ow, oh)
+  if BZ.Position.UsesSelf(style) and not st.selfHooked and region.HookScript then
+    st.selfHooked = true
+    region:HookScript("OnSizeChanged", function() reapply(region) end)
+  end
   if anchors then
     local parts = {}
     for i, a in ipairs(anchors) do parts[i] = a.point .. ":" .. a.x .. ":" .. a.y end

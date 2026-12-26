@@ -386,6 +386,18 @@ do
   host:Fire("OnSizeChanged", 800, 100)
   t.assert_eq(pin.points[1][4], 8, "pixel insets are no longer watched")
 
+  -- translate: centring with half of the own size, redone when the own size changes
+  local mid = CreateFrame("Frame", nil, host, "BackdropTemplate")
+  host.width, host.height = 200, 100
+  A.Frame(mid, resolved(BZ, "absolute left-1/2 top-1/2 w-10 h-4 -translate-x-1/2 -translate-y-1/2"))
+  t.assert_eq(mid.points[1][4] .. "," .. mid.points[1][5], "80.0,-42.0", "translate uses the own size")
+  A.Frame(mid, resolved(BZ, "absolute left-1/2 top-1/2 w-20 h-4 -translate-x-1/2 -translate-y-1/2"))
+  t.assert_eq(mid.points[1][4], 60, "re-anchored when the own size changed")
+  mid.width = 80
+  mid:Fire("OnSizeChanged", 80, 16)
+  t.assert_eq(mid.points[1][4], 60, "an own size change re-anchors")
+  t.assert_eq(#mid.points, 1, "one anchor")
+
   -- standalone text
   local fsParent = CreateFrame("Frame", nil, UIParent, "BackdropTemplate")
   fsParent.width, fsParent.height = 120, 40

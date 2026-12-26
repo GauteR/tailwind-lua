@@ -59,4 +59,7 @@ s = S.Resolve(moved, { hover = true })
 t.assert_eq(s.left .. "/" .. tostring(s.leftPct), "16/nil", "hover pixel inset drops the percentage")
 t.assert_eq(s.topPct .. "/" .. tostring(s.top), "1/nil", "hover percentage inset drops the pixels")
 
+s = S.Resolve(BZ.Parser.Parse("translate-x-2 hover:-translate-x-1/2"), { hover = true })
+t.assert_eq(s.translateXPct .. "/" .. tostring(s.translateX), "-0.5/nil", "hover translate replaces the base pixels")
+
 t.finish()

@@ -1,10 +1,14 @@
 -- Absolute positioning maths (Tailwind: absolute, top-*, right-*, bottom-*, left-*, inset-*, m-auto).
 -- Pure Lua (no WoW API): a style table in, a list of anchors out.
 --
---   Position.Anchors(style, parentW, parentH) -> { { point = "TOPLEFT", x = 16, y = -8 }, ... } or nil
+--   Position.Anchors(style, parentW, parentH, ownW, ownH) -> { { point = "TOPLEFT", x = 16, y = -8 }, ... } or nil
 --
 -- An inset can be a share of the parent (left-1/2, inset-full: style.leftPct ...), which needs the
 -- parent size. Without a usable parent size (nil or not above 0) such an edge counts as left out.
+--
+-- translate-x-* / translate-y-* then move every anchor, by pixels or by a share of the element's own
+-- size (ownW, ownH: -translate-x-1/2 centres a left-1/2 element). As in CSS, y grows downwards there.
+-- A share without a usable own size is ignored.
 --
 -- Offsets are relative to the same point of the parent; y grows upwards in WoW, so a top inset of
 -- 8 becomes y = -8. Only style.position == "absolute" is positioned. As in CSS, an edge you leave out
@@ -75,22 +79,29 @@ function Pos.UsesParent(style)
   return style.leftPct ~= nil or style.rightPct ~= nil or style.topPct ~= nil or style.bottomPct ~= nil
 end
 
-function Pos.Anchors(style, parentW, parentH)
+--- True when the style is absolute and a translation is a share of the element's own size.
+function Pos.UsesSelf(style)
+  if not style or style.position ~= "absolute" then return false end
+  return style.translateXPct ~= nil or style.translateYPct ~= nil
+end
+
+function Pos.Anchors(style, parentW, parentH, ownW, ownH)
   if not style or style.position ~= "absolute" then return nil end
   local hs, vs = horizontal(style, parentW), vertical(style, parentH)
+  local tx, ty = edge(style, "translateX", ownW) or 0, edge(style, "translateY", ownH) or 0
 
   -- both axes stretch: two opposite corners define the whole box
   if #hs == 2 and #vs == 2 then
     return {
-      { point = "TOPLEFT", x = hs[1][2], y = vs[1][2] },
-      { point = "BOTTOMRIGHT", x = hs[2][2], y = vs[2][2] },
+      { point = "TOPLEFT", x = hs[1][2] + tx, y = vs[1][2] - ty },
+      { point = "BOTTOMRIGHT", x = hs[2][2] + tx, y = vs[2][2] - ty },
     }
   end
 
   local out = {}
   for _, v in ipairs(vs) do
     for _, h in ipairs(hs) do
-      out[#out + 1] = { point = pointName(v[1], h[1]), x = h[2], y = v[2] }
+      out[#out + 1] = { point = pointName(v[1], h[1]), x = h[2] + tx, y = v[2] - ty }
     end
   end
   return out
