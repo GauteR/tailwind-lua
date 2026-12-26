@@ -226,4 +226,55 @@ local flexInput = { G(A) }
 compute("flex w-25", flexInput)
 t.assert_eq(flexInput[1][1], 10, "grow does not mutate the input sizes")
 
+-- gap-x / gap-y without wrapping: gap-x is the space between items in a row, gap-y in a column
+t.assert_eq(pos(compute("flex gap-x-2", { A, B })), "0,0,10,20 18,0,30,40", "gap-x in a row")
+t.assert_eq(pos(compute("flex gap-y-2", { A, B })), "0,0,10,20 10,0,30,40", "gap-y has no effect in a one-line row")
+t.assert_eq(pos(compute("flex flex-col gap-y-1", { A, B })), "0,0,10,20 0,24,30,40", "gap-y in a column")
+t.assert_eq(pos(compute("flex flex-col gap-x-2", { A, B })), "0,0,10,20 0,20,30,40", "gap-x has no effect in a one-line column")
+t.assert_eq(pos(compute("flex gap-4 gap-x-1", { A, B })), "0,0,10,20 14,0,30,40", "gap-x overrides gap on its axis")
+
+-- flex-wrap: lines break when the next item does not fit the inner main size
+r = compute("flex flex-wrap w-25", { A, B, C })
+t.assert_eq(pos(r), "0,0,10,20 10,0,30,40 40,0,50,10", "everything fits on one line (90 of 100)")
+t.assert_eq(size(r), "100x40", "one line: the height is the tallest item")
+r = compute("flex flex-wrap w-10", { A, B, C })
+t.assert_eq(pos(r), "0,0,10,20 10,0,30,40 0,40,50,10", "C does not fit next to A and B (40 wide) and starts a new line")
+t.assert_eq(size(r), "40x50", "the auto height is the lines stacked (40 + 10)")
+r = compute("flex flex-wrap w-10 gap-x-1 gap-y-2", { A, B, C })
+t.assert_eq(pos(r), "0,0,10,20 0,28,30,40 0,76,50,10", "gap-x counts when breaking, gap-y goes between the lines")
+t.assert_eq(size(r), "40x86", "20 + 8 + 40 + 8 + 10")
+t.assert_eq(pos(compute("flex flex-wrap w-10 gap-4 gap-x-0", { A, B, C })), "0,0,10,20 10,0,30,40 0,56,50,10", "gap-x overrides gap between items; gap still separates the lines")
+t.assert_eq(pos(compute("flex flex-wrap w-10 gap-4 gap-y-0", { A, B, C })), "0,0,10,20 0,20,30,40 0,60,50,10", "gap-y overrides gap between the lines")
+r = compute("flex flex-wrap w-5", { A, B, C })
+t.assert_eq(pos(r), "0,0,10,20 0,20,30,40 0,60,50,10", "an item wider than the line gets a line of its own")
+t.assert_eq(size(r), "20x70", "the container keeps its explicit width")
+t.assert_eq(pos(compute("flex flex-wrap w-[60px]", { A, B, C })), "0,0,10,20 10,0,30,40 0,40,50,10", "a w-[60px] row: A + B on the first line, C on the second")
+-- per line justify and items
+t.assert_eq(pos(compute("flex flex-wrap justify-end w-[60px]", { A, B, C })), "20,0,10,20 30,0,30,40 10,40,50,10", "justify-end works per line")
+t.assert_eq(pos(compute("flex flex-wrap justify-between w-[60px]", { A, B, C })), "0,0,10,20 30,0,30,40 0,40,50,10", "justify-between works per line")
+t.assert_eq(pos(compute("flex flex-wrap items-center w-[60px]", { A, B, C })), "0,10,10,20 10,0,30,40 0,40,50,10", "items-center centres in the height of its own line")
+t.assert_eq(pos(compute("flex flex-wrap items-stretch w-[60px]", { A, B, C })), "0,0,10,40 10,0,30,40 0,40,50,10", "items-stretch fills the height of its own line")
+t.assert_eq(pos(compute("flex flex-wrap items-end w-[60px]", { A, B, C })), "0,20,10,20 10,0,30,40 0,40,50,10", "items-end aligns to the bottom of its own line")
+-- padding, explicit height, margins
+r = compute("flex flex-wrap w-[60px] p-2", { A, B, C })
+t.assert_eq(pos(r), "8,8,10,20 18,8,30,40 8,48,50,10", "padding offsets the lines and narrows the inner width (44)")
+t.assert_eq(size(r), "60x66", "padding is added to the stacked lines")
+t.assert_eq(size(compute("flex flex-wrap w-10 h-[100px]", { A, B, C })), "40x100", "an explicit height is kept")
+t.assert_eq(pos(compute("flex flex-wrap w-[60px]", { MA, B })), "8,0,10,20 0,20,30,40", "margins count towards the line width (34 + 30 > 60): B goes to the next line")
+-- column: lines are columns, the height is the main axis
+r = compute("flex flex-col flex-wrap h-[60px]", { A, B, C })
+t.assert_eq(pos(r), "0,0,10,20 0,20,30,40 30,0,50,10", "column wrap starts a new column; it sits after the widest item of the first")
+t.assert_eq(size(r), "80x60", "auto width = the columns side by side")
+t.assert_eq(pos(compute("flex flex-col flex-wrap h-[60px] gap-x-2", { A, B, C })), "0,0,10,20 0,20,30,40 38,0,50,10", "gap-x is the space between columns")
+-- no explicit main size: one line, like a plain flex
+r = compute("flex flex-wrap", { A, B, C })
+t.assert_eq(pos(r), "0,0,10,20 10,0,30,40 40,0,50,10", "an auto-sized box does not wrap")
+t.assert_eq(size(r), "90x40", "and fits its content")
+-- empty and single
+t.assert_eq(size(compute("flex flex-wrap w-25", {})), "100x0", "empty wrap container")
+t.assert_eq(pos(compute("flex flex-wrap w-25", { A })), "0,0,10,20", "one item")
+-- grow works per line
+t.assert_eq(pos(compute("flex flex-wrap w-[60px]", { G(A, nil, { 10, 0 }), B, C })), "0,0,30,20 30,0,30,40 0,40,50,10", "flex-1 fills the rest of its own line")
+t.assert_eq(pos(compute("flex flex-wrap w-[60px]", { G(A, nil, { 10, 0 }), G(B, "flex-1", { 30, 0 }), G(C, "flex-1", { 50, 0 }) })), "0,0,30,20 30,0,30,40 0,40,60,10", "floors decide where lines break (10 + 30, then 50), and each line then fills its width")
+
 t.finish()
