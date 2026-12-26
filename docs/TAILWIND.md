@@ -23,7 +23,7 @@ Blazon follows [Tailwind CSS](https://tailwindcss.com/) v3 naming and defaults. 
 
 - There is no cascade, no inheritance and no stylesheet. A class string is resolved into a plain style table, per widget.
 - Frames are not laid out automatically. Flex layout runs on the children added with `Add`, and runs again on `Add`, `SetClasses`, state changes and `Relayout()`.
-- Rounded corners are parsed but not drawn yet: WoW's flat backdrop texture has no rounded corners.
+- Rounded corners are drawn as stepped strips of plain colour textures, not smooth curves: the radius is capped at 12px (and at half the short side of the frame), so `rounded-full` is a 12px corner at most. Each rounded frame uses a few extra textures.
 - Fonts come from WoW font objects. Text classes set size and colour only.
 - Protected frames are not restyled in combat; the latest style is applied when combat ends.
 
