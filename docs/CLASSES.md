@@ -18,6 +18,7 @@ Names follow [Tailwind CSS](https://tailwindcss.com/docs). Unknown classes are c
 | [Border radius](https://tailwindcss.com/docs/border-radius) | `rounded`, `rounded-none/sm/md/lg/xl/2xl/full` |
 | [Text colour](https://tailwindcss.com/docs/text-color), [font size](https://tailwindcss.com/docs/font-size) | `text-<colour>`, `text-xs/sm/base/lg/xl/2xl/3xl` |
 | [Flexbox](https://tailwindcss.com/docs/flex-direction), [gap](https://tailwindcss.com/docs/gap), [justify](https://tailwindcss.com/docs/justify-content), [items](https://tailwindcss.com/docs/align-items) | `flex`, `flex-row`, `flex-col`, `gap-N`, `justify-start/center/end/between`, `items-start/center/end/stretch` |
+| [Flex grow, shrink and basis](https://tailwindcss.com/docs/flex), [wrap](https://tailwindcss.com/docs/flex-wrap), [gap](https://tailwindcss.com/docs/gap) per axis | `flex-1`, `flex-auto`, `flex-initial`, `flex-none`, `grow`, `grow-N`, `shrink`, `shrink-N`, `flex-wrap`, `flex-nowrap`, `gap-x-N`, `gap-y-N` (parsed only so far; the layout follows in the next pull requests) |
 | [Hover, focus and other states](https://tailwindcss.com/docs/hover-focus-and-other-states) | `hover:`, `disabled:`, `active:` (one prefix per class) |
 
 Colours: `white`, `black`, `transparent`, and the full Tailwind v3 default palette: `slate`, `gray`, `zinc`, `neutral`, `stone`, `red`, `orange`, `amber`, `yellow`, `lime`, `green`, `emerald`, `teal`, `cyan`, `sky`, `blue`, `indigo`, `violet`, `purple`, `fuchsia`, `pink`, `rose`, each in 50-950.
