@@ -3,7 +3,7 @@ local dir = here:match("^(.*)[/\\]") or "."
 local t = dofile(dir .. "/helper.lua").new(here)
 local fakes = dofile(dir .. "/fakes.lua")
 
-local FILES = { "Config.lua", "Tokens.lua", "Values.lua", "Parser.lua", "Style.lua", "Position.lua", "Case.lua", "Apply.lua" }
+local FILES = { "Config.lua", "Tokens.lua", "Values.lua", "Size.lua", "Parser.lua", "Style.lua", "Position.lua", "Case.lua", "Apply.lua" }
 
 local function resolved(BZ, classes, state)
   return BZ.Style.Resolve(BZ.Parser.Parse(classes), state)
@@ -303,5 +303,81 @@ A.Text(ts, resolved(BZ, "opacity-25 hidden"), true)
 t.assert_eq(ts.alpha .. "/" .. tostring(ts.shown), "0.25/false", "text: opacity and hidden")
 A.Text(ts, resolved(BZ, ""), true)
 t.assert_eq(ts.alpha .. "/" .. tostring(ts.shown), "1/true", "text: restored")
+
+---------------------------------------------------------------------------
+-- Percentage sizes follow the parent
+---------------------------------------------------------------------------
+do
+  fakes.install()
+  local BZ = t.load(FILES)
+  local A = BZ.Apply
+  local parent = CreateFrame("Frame", nil, UIParent, "BackdropTemplate")
+  parent.width, parent.height = 200, 100
+  local child = CreateFrame("Frame", nil, parent, "BackdropTemplate")
+
+  A.Frame(child, resolved(BZ, "w-1/2 h-full"))
+  t.assert_eq(child.width .. "x" .. child.height, "100.0x100", "percent size uses the parent size")
+  t.assert_eq(#parent.hooks.OnSizeChanged, 1, "one OnSizeChanged hook on the parent")
+
+  parent.width = 300
+  parent:Fire("OnSizeChanged", 300, 100)
+  t.assert_eq(child.width, 150, "child follows when the parent grows")
+
+  local sibling = CreateFrame("Frame", nil, parent, "BackdropTemplate")
+  A.Frame(sibling, resolved(BZ, "w-full"))
+  A.Frame(child, resolved(BZ, "w-1/2 h-full"))
+  t.assert_eq(#parent.hooks.OnSizeChanged, 1, "siblings and re-applies share one hook")
+  parent.width = 100
+  parent:Fire("OnSizeChanged", 100, 100)
+  t.assert_eq(child.width .. "/" .. sibling.width, "50.0/100", "all percent children follow")
+
+  -- a pixel size drops the child from the watch list
+  A.Frame(child, resolved(BZ, "w-4 h-4"))
+  parent.width = 400
+  parent:Fire("OnSizeChanged", 400, 100)
+  t.assert_eq(child.width .. "x" .. child.height, "16x16", "pixel sizes ignore the parent")
+  t.assert_eq(sibling.width, 400, "the other child still follows")
+
+  -- hover swaps pixel and percentage
+  A.Frame(child, resolved(BZ, "w-4 hover:w-1/2", { hover = true }))
+  t.assert_eq(child.width, 200, "hover percentage width")
+  A.Frame(child, resolved(BZ, "w-4 hover:w-1/2"))
+  t.assert_eq(child.width, 16, "back to pixels without hover")
+
+  -- min/max
+  A.Frame(child, resolved(BZ, "w-1/2 max-w-[50px] min-h-[30px] h-4"))
+  t.assert_eq(child.width .. "x" .. child.height, "50x30", "max-w and min-h clamp")
+  child.width, child.height = 10, 10
+  A.Frame(child, resolved(BZ, "min-w-[40px] max-h-[5px]"))
+  t.assert_eq(child.width .. "x" .. child.height, "40x5", "min/max clamp the current size without an own size")
+
+  -- a parent without a size resolves nothing
+  local empty = CreateFrame("Frame", nil, UIParent, "BackdropTemplate")
+  local kid = CreateFrame("Frame", nil, empty, "BackdropTemplate")
+  A.Frame(kid, resolved(BZ, "w-full h-8"))
+  t.assert_eq(tostring(kid.width) .. "x" .. kid.height, "nilx32", "unsized parent: percentage ignored")
+
+  -- flex parents: inner size when sized, nothing when auto-sized
+  local flex = CreateFrame("Frame", nil, UIParent, "BackdropTemplate")
+  flex.width, flex.height = 200, 100
+  flex.bz = { style = { display = "flex", width = 200, padding = { top = 5, right = 10, bottom = 5, left = 10 } } }
+  local item = CreateFrame("Frame", nil, flex, "BackdropTemplate")
+  A.Frame(item, resolved(BZ, "w-full h-full"))
+  t.assert_eq(item.width, 180, "flex parent: width is the inner width")
+  t.assert_eq(item.height, nil, "flex parent without a height is auto on that axis")
+  flex.bz.style.height = 100
+  A.Frame(item, resolved(BZ, "w-full h-full"))
+  t.assert_eq(item.width .. "x" .. item.height, "180x90", "flex parent with both sizes: inner size")
+
+  -- standalone text
+  local fsParent = CreateFrame("Frame", nil, UIParent, "BackdropTemplate")
+  fsParent.width, fsParent.height = 120, 40
+  local fs = fsParent:CreateFontString()
+  A.Text(fs, resolved(BZ, "w-1/2 h-full"), true)
+  t.assert_eq(fs.width .. "x" .. fs.height, "60.0x40", "text: percent size")
+  fsParent.width = 200
+  fsParent:Fire("OnSizeChanged", 200, 40)
+  t.assert_eq(fs.width, 100, "text follows the parent")
+end
 
 t.finish()
