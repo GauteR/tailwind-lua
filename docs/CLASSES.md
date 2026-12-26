@@ -18,7 +18,7 @@ Names follow [Tailwind CSS](https://tailwindcss.com/docs). Unknown classes are c
 | [Border radius](https://tailwindcss.com/docs/border-radius) | `rounded`, `rounded-none/sm/md/lg/xl/2xl/full` |
 | [Text colour](https://tailwindcss.com/docs/text-color), [font size](https://tailwindcss.com/docs/font-size) | `text-<colour>`, `text-xs/sm/base/lg/xl/2xl/3xl` |
 | [Flexbox](https://tailwindcss.com/docs/flex-direction), [gap](https://tailwindcss.com/docs/gap), [justify](https://tailwindcss.com/docs/justify-content), [items](https://tailwindcss.com/docs/align-items) | `flex`, `flex-row`, `flex-col`, `gap-N`, `justify-start/center/end/between`, `items-start/center/end/stretch` |
-| [Flex grow, shrink and basis](https://tailwindcss.com/docs/flex), [wrap](https://tailwindcss.com/docs/flex-wrap), [gap](https://tailwindcss.com/docs/gap) per axis | `flex-1`, `flex-auto`, `flex-initial`, `flex-none`, `grow`, `grow-N`, `shrink`, `shrink-N`, `flex-wrap`, `flex-nowrap`, `gap-x-N`, `gap-y-N` (`flex-wrap` and `gap-x/y` are parsed only so far; the layout follows in the next pull request) |
+| [Flex grow, shrink and basis](https://tailwindcss.com/docs/flex), [wrap](https://tailwindcss.com/docs/flex-wrap), [gap](https://tailwindcss.com/docs/gap) per axis | `flex-1`, `flex-auto`, `flex-initial`, `flex-none`, `grow`, `grow-N`, `shrink`, `shrink-N`, `flex-wrap`, `flex-nowrap`, `gap-x-N`, `gap-y-N` |
 | [Hover, focus and other states](https://tailwindcss.com/docs/hover-focus-and-other-states) | `hover:`, `disabled:`, `active:` (one prefix per class) |
 
 Colours: `white`, `black`, `transparent`, and the full Tailwind v3 default palette: `slate`, `gray`, `zinc`, `neutral`, `stone`, `red`, `orange`, `amber`, `yellow`, `lime`, `green`, `emerald`, `teal`, `cyan`, `sky`, `blue`, `indigo`, `violet`, `purple`, `fuchsia`, `pink`, `rose`, each in 50-950.
@@ -110,7 +110,10 @@ row:Add(BZ.Button(row, "w-16 h-6 bg-slate-700", { text = "B" }))
 - Grow and shrink need an explicit size on the container (`w-*` for a row, `h-*` for a column). A box without one fits its content, so there is nothing to share. Free space used by a growing child leaves nothing for `justify-*` or auto margins.
 - Unlike CSS, children do **not** shrink by default (`shrink` is 0): overflowing children keep their size unless they have `shrink`, `flex-1`, `flex-auto` or `flex-initial`.
 - A child that has no size class on the main axis (text, or a box that fits its content) is never squeezed below its content size, like `min-width: auto` in CSS. A child with a `w-*` / `h-*` class can shrink below it.
-- Not supported: wrapping, `basis-*`, percentage sizes, removing a child.
+- `flex-wrap` breaks the children into lines when the box has an explicit main size (`w-*` for a row, `h-*` for a column). Each line is laid out on its own (grow, shrink, `justify-*`, `items-*`), and the lines are stacked from the start of the cross axis. A box without an explicit size does not wrap: it fits its content on one line. A child counts with its basis (not less than its content size) when deciding where a line ends, and a child wider than the box gets a line of its own.
+- `gap-x-*` is the space between items in a row (between columns in a column), `gap-y-*` the space between lines (between items in a column). Both fall back to `gap-*`, and `space-x/y` still add on top. In a box that does not wrap, only the gap on the main axis has an effect.
+- Wrapped lines are not stretched to fill a fixed box height, and `space-x-*` / `space-y-*` are also added at the start of a new line (as with Tailwind's own `space-*` and `flex-wrap`); use `gap-*` for wrapping boxes.
+- Not supported: `flex-wrap-reverse`, `content-*`, `basis-*`, percentage sizes, removing a child.
 
 ## Presets
 
